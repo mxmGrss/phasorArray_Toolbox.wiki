@@ -1,48 +1,71 @@
 # Theory: Harmonic Modeling & Analysis
 
-This page provides the theoretical background for the PhasorArray Toolbox.
+This page provides the theoretical background for the PhasorArray Toolbox, based on the **Sliding Fourier Decomposition** and **Harmonic State-Space (HSS)** modeling.
 
-## Use Case
+> **Reference**: M. Grosso, P. Riedinger, J. Daafouz, et al., *"Harmonic Control of Three-Phase AC/DC Converter With Time-Domain Guarantees,"* IEEE Transactions on Control Systems Technology, 2025.
 
-The toolbox is designed for systems described by **Linear Time-Periodic (LTP)** differential equations:
+---
 
-$$ \dot{x}(t) = A(t)x(t) + B(t)u(t) $$
+## 1. Sliding Fourier Decomposition
 
-where $A(t) = A(t+T)$ and $B(t) = B(t+T)$.
+For a complex-valued function $x \in L^2_{loc}(\mathbb{R}, \mathbb{C})$, the **Sliding Fourier Decomposition** over a window $T$ is defined as the time-varying infinite sequence $X = \mathcal{F}(x)$:
 
-Common examples include:
-*   **Power Electronics**: Switched systems averaged over a switching period.
-*   **Rotating Machinery**: Parameters vary with rotor position $\theta = \omega t$.
-*   **Satellite Dynamics**: Motion in an elliptical orbit.
+$$ X_k(t) = \frac{1}{T} \int_{t-T}^t x(\tau) e^{-j k \omega \tau} d\tau, \quad k \in \mathbb{Z} $$
 
-## The Harmonic Transformation
+where $\omega = \frac{2\pi}{T}$. Each component $X_k(t)$ is called the **$k$-th phasor**.
 
-The core idea is to expand the state $x(t)$ and the matrices $A(t), B(t)$ into their **Fourier Series**:
+### The Space $\mathcal{H}$
+A fundamental result involves characterizing the image space of this transformation. We define the space $\mathcal{H}$ as the set of absolutely continuous functions $X \in C^a(\mathbb{R}, \ell^2(\mathbb{C}^n))$ satisfying:
 
-$$ x(t) = \sum_{k=-\infty}^{\infty} X_k e^{jk\omega t}, \quad A(t) = \sum_{k=-\infty}^{\infty} A_k e^{jk\omega t} $$
+$$ \dot{X}_k(t) = \dot{X}_0(t) e^{-j k \omega t} \quad \text{a.e.} $$
 
-By substituting these into the differential equation and balancing the harmonics, the periodic differential equation becomes an infinite system of algebraic equations:
+> **Theorem (Coincidence)**: There is a **one-to-one correspondence** (bijection) between the time-domain space $L^2_{loc}$ and the harmonic coefficient space $\mathcal{H}$.
+>
+> *Implication*: Designing a control law in the harmonic domain $\mathcal{H}$ guarantees that a valid time-domain controller exists.
 
-$$ s\mathcal{X} = (\mathcal{A} - \mathcal{N})\mathcal{X} + \mathcal{B}\mathcal{U} $$
+---
 
-Where:
-*   $\mathcal{X} = [\dots X_{-1}^T, X_0^T, X_1^T \dots]^T$ is the vector of harmonic coefficients.
-*   $\mathcal{A}$ is a **Toeplitz matrix** formed by the coefficients of $A(t)$.
-*   $\mathcal{N} = \text{blkdiag}(\dots -j\omega I, 0, j\omega I \dots)$ accounts for the derivative operation $\frac{d}{dt} \leftrightarrow j\omega$.
+## 2. Toeplitz Transformation
 
-### Why is this useful?
+The multiplication of two time-domain signals $y(t) = A(t)x(t)$ corresponds to a convolution in the frequency domain. In vector notation, this can be expressed as a linear operator using an **infinite-dimensional Toeplitz matrix** $\mathcal{A} = \mathcal{T}(A)$:
 
-This transformation converts a **Time-Varying (Periodic)** problem into a **Time-Invariant (Algebraic)** one. 
+$$ \mathcal{Y} = \mathcal{A} \mathcal{X} $$
 
-*   **Stability**: The eigenvalues of $(\mathcal{A} - \mathcal{N})$ determine the stability of the periodic system (Floquet Theory).
-*   **Frequency Response**: The transfer function from $\mathcal{U}$ to $\mathcal{X}$ defines the **Harmonic Transfer Function (HTF)**.
+where $\mathcal{A}$ has the structure:
+$$
+\mathcal{A} = \begin{bmatrix}
+\ddots & \vdots & \vdots & \vdots & \udots \\
+\dots & A_0 & A_{-1} & A_{-2} & \dots \\
+\dots & A_1 & A_0 & A_{-1} & \dots \\
+\dots & A_2 & A_1 & A_0 & \dots \\
+\udots & \vdots & \vdots & \vdots & \ddots
+\end{bmatrix}
+$$
 
-## Truncation & Convergence
+---
 
-In practice, we must truncate the infinite series to a finite number of harmonics $h$. 
+## 3. Harmonic State-Space Modeling
 
-$$ \mathcal{A} \approx T_h(A) $$
+Consider a general nonlinear differential system $\dot{x} = f(t, x)$. Applying the Sliding Fourier Decomposition yields the **Harmonic State-Space** model:
 
-The toolbox uses specific truncation algorithms that guarantee **consistency**: as $h \to \infty$, the properties of the truncated model converge to those of the original periodic system. 
+$$ \dot{X} = \mathcal{F}(f(t, x)) - \mathcal{N}X $$
 
-> **Reference**: P. Riedinger and J. Daafouz, "Solving infinite-dimensional harmonic Lyapunov and Riccati equations," *IEEE Transactions on Automatic Control*, 2022.
+where $\mathcal{N}$ is the differential operator matrix:
+$$ \mathcal{N} = \text{blkdiag}(\dots, -j\omega I, 0, j\omega I, \dots) $$
+
+### Linear Time-Periodic (LTP) Systems
+For an LTP system $\dot{x}(t) = A(t)x(t) + B(t)u(t)$, the harmonic model becomes a **Linear Time-Invariant (LTI)** system of infinite dimension:
+
+$$ \dot{X} = (\mathcal{A} - \mathcal{N})X + \mathcal{B}U $$
+
+This algebraic form allows the use of powerful LTI control techniques (Eigenvalue analysis, LMI, $H_\infty$) on periodic systems.
+
+---
+
+## 4. Exact Reconstruction
+
+A key contribution of the toolbox theoretical foundation is the exact inverse formula. Unlike standard approximation which assumes $T$-periodicity, the exact state $x(t)$ can be recovered from harmonics $X(t)$ even during transients:
+
+$$ x(t) = \sum_{k=-\infty}^{+\infty} X_k(t) e^{j k \omega t} + \frac{T}{2} \dot{X}_0(t) $$
+
+The toolbox handles these transformations transparently, ensuring numerical consistency.

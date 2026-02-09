@@ -4,12 +4,16 @@ The `PhasorSS` class represents a **periodic State-Space model** of the form:
 
 $$
 \begin{cases}
-\dot{x}(t) = A(t)x(t) + B(t)u(t) \\
-y(t) = C(t)x(t) + D(t)u(t)
+\dot{x}(t) = A(\theta)x(t) + B(\theta)u(t) \\
+y(t) = C(\theta)x(t) + D(\theta)u(t)
 \end{cases}
 $$
 
-where matrices $A, B, C, D$ are `PhasorArray` objects sharing the same fundamental frequency $\omega = \frac{2\pi}{T}$.
+where matrices $A, B, C, D$ are $2\pi$-periodic in $\theta$.
+
+The parameter $\theta$ determines the nature of the system:
+*   **LTV (Linear Time-Varying)**: $\theta = \omega t$. The system is driven by a fixed frequency.
+*   **LPV (Linear Parameter-Varying)**: $\theta = p(t, x, u)$. The system's periodicity depends on a varying parameter (e.g., rotor angle, phase).
 
 ## Constructor
 
