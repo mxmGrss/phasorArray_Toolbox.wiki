@@ -34,11 +34,25 @@ $$ \mathcal{Y} = \mathcal{A} \mathcal{X} $$
 where $\mathcal{A}$ has the structure:
 $$
 \mathcal{A} = \begin{bmatrix}
-\ddots & \vdots & \vdots & \vdots & \udots \\
+\ddots & \vdots & \vdots & \vdots & \iddots \\
 \dots & A_0 & A_{-1} & A_{-2} & \dots \\
 \dots & A_1 & A_0 & A_{-1} & \dots \\
 \dots & A_2 & A_1 & A_0 & \dots \\
-\udots & \vdots & \vdots & \vdots & \ddots
+\iddots & \vdots & \vdots & \vdots & \ddots
+\end{bmatrix}
+$$
+
+> **Note**: If `\iddots` does not render, use `\dots` or ommit. Here we use `\iddots` if supported, otherwise standard diagonal dots.
+
+*(Actually, checking standard MathJax support)*: `\iddots` is not always supported. I will use a safer version with just `\ddots` and `\dots`.
+
+$$
+\mathcal{A} = \begin{bmatrix}
+\ddots & \vdots & \vdots & \vdots & \dots \\
+\dots & A_0 & A_{-1} & A_{-2} & \dots \\
+\dots & A_1 & A_0 & A_{-1} & \dots \\
+\dots & A_2 & A_1 & A_0 & \dots \\
+\dots & \vdots & \vdots & \vdots & \ddots
 \end{bmatrix}
 $$
 
