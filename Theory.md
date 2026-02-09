@@ -32,6 +32,7 @@ The multiplication of two time-domain signals $y(t) = A(t)x(t)$ corresponds to a
 $$ \mathcal{Y} = \mathcal{A} \mathcal{X} $$
 
 where $\mathcal{A}$ has the structure:
+
 $$
 \mathcal{A} = \begin{bmatrix}
 \ddots & \vdots & \vdots & \vdots & \dots \\
