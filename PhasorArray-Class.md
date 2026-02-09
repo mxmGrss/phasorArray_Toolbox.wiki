@@ -30,8 +30,8 @@ Helper methods for common matrices, similar to standard MATLAB functions but ext
 | Method | Description |
 | :--- | :--- |
 | **`PhasorArray.zeros(n, m, h)`** | Creates an $n \times m$ matrix of **zeros** with $h$ harmonics. |
-| **`PhasorArray.ones(n, m, h)`** | Creates an $n \times m$ matrix of **ones** (DC component = 1). |
-| **`PhasorArray.eye(n, [m], h)`** | Creates an identity matrix. All harmonic layers contain $I_{n \times m}$ (useful for transfer functions). |
+| **`PhasorArray.ones(n, m, h)`** | Creates an $n \times m \times h$ matrix of **ones** (DC component = 1, cosine component on every order up to h). |
+| **`PhasorArray.eye(n, [m], h)`** | Creates an identity matrix. All harmonic layers contain $I_{n \times m}$ (DC = I, cosine component on every order up to h on the diagonal). |
 | **`PhasorArray.random(n, m, h)`** | Generates random coefficients. Supports constraints via `time_structure`. |
 
 #### Random with Constraints
