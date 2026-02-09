@@ -27,7 +27,7 @@ eigenvalues = HmqNEig(A, h, T, [method])
 ## 2. Lyapunov & Sylvester Equations
 
 Solves equations of the form:
-$$ (\mathcal{A} - \mathcal{N})^H\mathcal{X} + \mathcal{X}(\mathcal{A} - \mathcal{N}) + \mathcal{Q} = 0 $$
+$ (\mathcal{A} - \mathcal{N})^H \mathcal{X} + \mathcal{X}(\mathcal{A} - \mathcal{N}) + \mathcal{Q} = 0 $
 
 ### `Lyap_Harmonique`
 Solves the continuous-time Harmonic Lyapunov equation.
