@@ -31,17 +31,6 @@ The multiplication of two time-domain signals $y(t) = A(t)x(t)$ corresponds to a
 
 $$ \mathcal{Y} = \mathcal{A} \mathcal{X} $$
 
-where $\mathcal{A}$ has the structure:
-$$
-\mathcal{A} = \begin{bmatrix}
-\ddots & \vdots & \vdots & \vdots & \udots \\
-\dots & A_0 & A_{-1} & A_{-2} & \dots \\
-\dots & A_1 & A_0 & A_{-1} & \dots \\
-\dots & A_2 & A_1 & A_0 & \dots \\
-\udots & \vdots & \vdots & \vdots & \ddots
-\end{bmatrix}
-$$
-
 ---
 
 ## 3. Harmonic State-Space Modeling
