@@ -82,6 +82,7 @@ The toolbox is fully compatible with **YALMIP** and **MOSEK**, allowing you to f
 To check if a periodic system $\dot{x} = A(t)x$ is stable, we look for a periodic Lyapunov matrix $P(t) > 0$ such that $\dot{P} + A^T P + P A < 0$.
 
 In the harmonic domain, this becomes:
+
 $$ (\mathcal{A} - \mathcal{N})^* \mathcal{P} + \mathcal{P} (\mathcal{A} - \mathcal{N}) < 0 $$
 
 ```matlab
