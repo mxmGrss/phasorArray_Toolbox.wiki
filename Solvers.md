@@ -71,3 +71,34 @@ Iterative solver using Kleinman's method .
 **Returns:**
 *   **`K`**: Optimal feedback gain $K(t) = R^{-1}B^T S(t)$.
 *   **`S`**: Unique positive definite solution $S(t)$.
+
+---
+
+## 4. Robust Control with LMIs (YALMIP)
+
+The toolbox is fully compatible with **YALMIP** and **MOSEK**, allowing you to formulate and solve Linear Matrix Inequalities (LMIs) directly in the harmonic domain.
+
+### Example: Stability Analysis via LMI
+To check if a periodic system $\dot{x} = A(t)x$ is stable, we look for a periodic Lyapunov matrix $P(t) > 0$ such that $\dot{P} + A^T P + P A < 0$.
+
+In the harmonic domain, this becomes:
+$$ (\mathcal{A} - \mathcal{N})^* \mathcal{P} + \mathcal{P} (\mathcal{A} - \mathcal{N}) < 0 $$
+
+```matlab
+% 1. Define variables
+h = 10; % Harmonic order
+P = PhasorArray.ndsdpvar(nx, nx, h, "PhasorType", 'symmetric', "real", true);
+
+% 2. Build the LMI
+% Compute terms: P*(A-N) + (A-N)'*P
+% Note: The toolbox handles the Toeplitz algebra automatically
+LMI = [ P.T_tb(h) >= 0, ...
+        (A' * P + P * A).T_tb(h) - P.T_tb(h) * N_tb(nx,h,1) + N_tb(nx,h,1) * P.T_tb(h) <= -eye(...) ];
+
+% 3. Solve
+optimize(LMI);
+
+% 4. Analyze result
+P_val = sdpval(P);
+plot(P_val); % Visualize the periodic Lyapunov matrix
+```
