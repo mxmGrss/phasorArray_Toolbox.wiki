@@ -16,7 +16,6 @@ eigenvalues = HmqNEig(A, h, T, [method])
 *   **`A`**: Periodic matrix `PhasorArray`.
 *   **`h`**: Truncation order (number of harmonics).
 *   **`T`**: System period.
-*   **`method`**: (Optional) Calculation method. `"fundamental"` is recommended.
 
 **Interpretation:**
 *   If `real(eigenvalues) < 0`: System is **Stable**.
@@ -27,7 +26,7 @@ eigenvalues = HmqNEig(A, h, T, [method])
 ## 2. Lyapunov & Sylvester Equations
 
 Solves equations of the form:
-$$ (\mathcal{A} - \mathcal{N})^*\mathcal{X} + \mathcal{X}(\mathcal{A} - \mathcal{N}) + \mathcal{Q} = 0 $$
+$(\mathcal{A} - \mathcal{N})^* \mathcal{P} + \mathcal{P} (\mathcal{A} - \mathcal{N}) + \mathcal{Q} = 0 $
 
 ### `Lyap_Harmonique`
 Solves the continuous-time Harmonic Lyapunov equation.
@@ -42,7 +41,7 @@ X = Lyap_Harmonique(A, Q, h, w)
 *   **`w`**: Angular frequency ($\omega = 2\pi/T$).
 
 ### `Sylv_harmonique`
-Solves the Harmonic Sylvester equation: $(\mathcal{A} + \mathcal{N})\mathcal{X} + \mathcal{X}(\mathcal{B} - \mathcal{N}) + \mathcal{C} = 0$.
+Solves the Harmonic Sylvester equation: $(\mathcal{A} + \mathcal{N}) \mathcal{X} + \mathcal{X} (\mathcal{B} - \mathcal{N}) + \mathcal{C} = 0$.
 
 ```matlab
 X = Sylv_harmonique(A, B, C, h, w)
@@ -54,11 +53,10 @@ X = Sylv_harmonique(A, B, C, h, w)
 
 ## 3. Riccati Equation (LQR)
 
-Solves the Harmonic Algebraic Riccati Equation (HARE) for optimal control:
-$$ (\mathcal{A} - \mathcal{N})^*\mathcal{X} + \mathcal{X}(\mathcal{A} - \mathcal{N}) - \mathcal{X}\mathcal{B}\mathcal{R}^{-1}\mathcal{B}^*\mathcal{X} + \mathcal{Q} = 0 $$
+Solves the Harmonic Algebraic Riccati Equation (HARE) for optimal control: $(\mathcal{A} - \mathcal{N})^* \mathcal{X} + \mathcal{X} (\mathcal{A} - \mathcal{N}) - \mathcal{X} \mathcal{B} \mathcal{R}^{-1} \mathcal{B}^* \mathcal{X} + \mathcal{Q} = 0 $
 
 ### `RicHarmonicKlein`
-Iterative solver using Kleinman's method (Newton's method).
+Iterative solver using Kleinman's method .
 
 ```matlab
 [K, S] = RicHarmonicKlein(A, B, Q, R, K0, T)
