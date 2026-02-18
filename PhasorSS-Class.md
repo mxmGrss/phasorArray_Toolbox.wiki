@@ -15,54 +15,116 @@ The parameter $\theta$ determines the nature of the system:
 *   **LTV (Linear Time-Varying)**: $\theta = \omega t$. The system is driven by a fixed frequency.
 *   **LPV (Linear Parameter-Varying)**: $\theta = p(t, x, u)$. The system's periodicity depends on a varying parameter (e.g., rotor angle, phase).
 
-## Constructor
+---
+
+## 1. Constructor
 
 ### `PhasorSS`
+Creates a Periodic State-Space model.
 
-```matlab
-sys = PhasorSS(A, B, C, D, T, [options])
-```
+**Signature**: `sys = PhasorSS(A, B, C, D, T, [options])`
 
-**Inputs:**
-*   `A, B, C, D`: `PhasorArray` objects or compatible numeric matrices.
-*   `T`: Period of the system (in seconds).
-*   `options`: Name-value pairs:
+*   **`A, B, C, D`**: `PhasorArray` objects or compatible numeric matrices.
+    *   If `A` is `ss` or `tf` object, converts it to `PhasorSS`.
+*   **`T`**: Period of the system (in seconds).
+*   **`options`**: Name-value pairs:
     *   `"isReal", true`: Specifies if the system is real-valued in time domain.
     *   `"StateName"`, `"InputName"`, `"OutputName"`: Cell arrays of strings.
 
+### Static Creation Methods
+*   **`PhasorSS.empty()`**: Creates an empty `PhasorSS` object.
+*   **`PhasorSS.fromSS(sys, [T])`**: Converts a MATLAB `ss` or `tf` object to `PhasorSS`.
+
 ---
 
-## Properties
+## 2. Properties
 
 *   **`A, B, C, D`**: System matrices (`PhasorArray`).
-*   **`T`**: System period.
-*   **`p`**: LPV parameter function (if applicable).
-*   **`isLPV`**: Boolean flag for Linear Parameter-Varying systems.
+*   **`T`**: System period (active if LTV).
+*   **`p`**: LPV parameter function `p(t,x,u)` (active if LPV).
+*   **`isLPV`**: Boolean flag (`true` if LPV, `false` if LTV).
+*   **`isReal`**: Boolean flag (`true` if system matrices are real-valued).
+*   **`nx, nu, ny`**: Number of states, inputs, and outputs.
+*   **`isStatic`**: `true` if the system has no states (pure gain).
 
 ---
 
-## Key Methods
+## 3. LPV / LTV Configuration
 
-### 1. Simulation
-Time-domain simulation of the periodic system.
+Methods to define how the phase $\theta$ evolves.
 
-*   **`step(sys, [tFinal])`**: Step response.
-*   **`impulse(sys, [tFinal])`**: Impulse response.
-*   **`initial(sys, x0, [tFinal])`**: Free response from initial condition `x0`.
-*   **`lsim(sys, u, t, [x0])`**: Simulation with arbitrary input signal `u` over time `t`.
+*   **`setLTV(sys, [T])`**: Configures the system as **Linear Time-Varying**.
+    *   The phase is $\theta = \frac{2\pi}{T} t$.
+*   **`setLPV(sys, p)`**: Configures the system as **Linear Parameter-Varying**.
+    *   The phase is $\theta = p(t, x, u)$.
+    *   `p` can be a function handle `@(t,x,u)` returning a scalar, or an integer index (if the parameter is a state).
+    *   **Note**: `checkp(sys)` is called to verify `p` is valid.
 
-### 2. Frequency Analysis (Harmonic Domain)
-Analysis based on the Harmonic Transfer Function (HTF).
+---
 
-*   **`HmqBode(sys, w_range)`**: Computes the **Bode plot** of the harmonic transfer function.
-    *   Visualizes the coupling between input harmonics and output harmonics.
-*   **`hmqDcGain(sys)`**: Computes the DC gain of the harmonic transfer function.
+## 4. Simulation (Time-Domain)
 
-### 3. Conversion
-*   **`toeplitzSS(sys)`**: Converts the periodic system into an equivalent Time-Invariant **Toeplitz State-Space** model (large LTI system).
-    *   $\dot{\mathcal{X}} = (\mathcal{A} - \mathcal{N})\mathcal{X} + \mathcal{B}\mathcal{U}$
-    *   $\mathcal{Y} = \mathcal{C}\mathcal{X} + \mathcal{D}\mathcal{U}$
+simulate the system response in the time domain.
 
-### 4. LPV / LTV Configuration
-*   **`setLTV(T)`**: Configures as a fixed-period Linear Time-Varying system.
-*   **`setLPV(p)`**: Configures as a Linear Parameter-Varying system where the phase depends on a parameter $p(t, x, u)$.
+*   **`initial(sys, x0, [t])`**: Computes the free response from initial condition `x0`.
+*   **`step(sys, t, [opt])`**: Computes the step response.
+    *   For LPV systems, assumes equilibrium at $p=0$.
+*   **`impulse(sys, t)`**: Computes the impulse response.
+*   **`lsim(sys, t, u, [x0])`**: Simulates linear response to arbitrary input history `u` and time `t`.
+*   **`lsimplot(...)`**: Plotting wrapper for `lsim`.
+*   **`stepu(sys, t, u_periodic)`**: Step response where the "step" input is actually a **periodic** signal `u` (a `PhasorArray`).
+
+---
+
+## 5. Harmonic Analysis (Frequency Domain)
+
+Tools for analyzing the system in the frequency/harmonic domain.
+
+*   **`HmqBode(sys, h, T, ...)`**: Plots the **Harmonic Bode Plot**.
+    *   Visualizes magnitude and phase relations between input and output harmonics.
+    *   Uses Lifted System representation (Toeplitz matrices).
+*   **`hmqDcGain(sys, h, T)`**: Computes the **DC Gain** of the harmonic transfer function.
+*   **`toeplitzSS(sys, h, [T])`**: Converts the periodic system into a large **Time-Invariant LTI** system using Toeplitz matrices.
+    *   Useful for analyzing stability and frequency response using standard LTI tools.
+
+---
+
+## 6. System Interconnection & Modification
+
+Methods to combine and modify systems.
+
+### Interconnection
+*   **`mtimes(sys1, sys2)`** (`*`): Series connection.
+    *   Handles `PhasorSS * PhasorSS`, `PhasorSS * numeric`, etc.
+*   **`feedback(sys1, sys2, [options])`**: Feedback connection.
+    *   Supports output feedback or state feedback.
+*   **`lft(sys1, sys2, nu, ny)`**: Linear Fractional Transformation (Redheffer star product).
+    *   Connects lower inputs/outputs of `sys1` to `sys2`.
+
+### Modification
+*   **`addInput`**, **`addOutput`**: Adds input/output channels to the system.
+*   **`setA`, `setB`, `setC`, `setD`**: Updates system matrices (and automatically updates properties like `isReal`).
+*   **`expandBase(sys, m)`**: Expands the harmonic base of the underlying `PhasorArray`s.
+*   **`trunc(sys, h)`**: Truncates harmonics to order `h`.
+*   **`neglect(sys, tol)`**: Neglects small coefficients.
+
+---
+
+## 7. Realness & Conversion
+
+*   **`isreal(sys)`**: checks if the system is real-valued.
+*   **`checkIfReal(sys, tol)`**: Checks and updates the `isReal` property based on tolerance.
+*   **`tolReal(sys)`**: Finds the minimum tolerance for the system to be considered real.
+*   **`realify(sys)`**: Forces the system matrices to be real-valued (discards imaginary artifacts).
+*   **`toSS(sys)`**: Converts `PhasorSS` to a MATLAB `ss` object (LTV or LPV approximation).
+    *   **`toLTVss`**: Converts to an LTV `ss` object (time-dependent matrices).
+    *   **`toLPVss`**: Converts to an LPV `ss` object (parameter-dependent matrices).
+
+---
+
+## 8. Visualization
+
+*   **`plot(sys)`**: Plots the time evolution of the $A, B, C, D$ matrices over one period.
+*   **`stem(sys)`**: Plots the harmonic coefficients (spectrum) of the system matrices.
+*   **`evalAngle(sys, angle)`**: Evaluates the system matrices at a specific phase angle $\theta$.
+
