@@ -4,14 +4,12 @@ The `PhasorArray` class is the core of the toolbox, representing **periodic matr
 
 ---
 
-## 1. Constructors & Creation
+## 1. Constructors & Initialization
 
 ### General Constructor
 The main constructor handles various input formats:
 
-```matlab
-P = PhasorArray(A, [options])
-```
+**Signature**: `P = PhasorArray(A, [options])`
 
 *   **`A` (3D Array)**: `(n, m, 2h+1)` double array of Fourier Coefficients.
     *   Slice `h+1` is the DC component ($k=0$).
@@ -24,110 +22,236 @@ P = PhasorArray(A, [options])
 *   `"reduce", true`: Truncates negligible outer harmonics.
 *   `"isreal", true`: If provided with only positive harmonics (size $h+1$), assumes the signal is real-valued and fills negative harmonics by conjugation.
 
-### Static Creation Methods
-Helper methods for common matrices, similar to standard MATLAB functions but extended for harmonics.
+---
 
+### Static Creation Methods
+Helper methods for common matrices, extended for harmonics.
+
+#### Basic Matrices
+| Method | Description | Example |
+| :--- | :--- | :--- |
+| **`PhasorArray.zeros`** | Creates an $n \times m$ matrix of zeros. | `Z = PhasorArray.zeros(2,2);` |
+| **`PhasorArray.ones`** | Creates an $n \times m$ matrix of ones (DC=1). | `O = PhasorArray.ones(2,2);` |
+| **`PhasorArray.eye`** | Creates an identity matrix. All harmonic layers contain $I_{n \times m}$. | `I = PhasorArray.eye(2);` |
+| **`PhasorArray.empty`** | Creates an empty matrix. | `E = PhasorArray.empty;` |
+
+#### Random Generation
 | Method | Description |
 | :--- | :--- |
-| **`PhasorArray.zeros(n, m, h)`** | Creates an $n \times m$ matrix of **zeros** with $h$ harmonics. |
-| **`PhasorArray.ones(n, m, h)`** | Creates an $n \times m \times h$ matrix of **ones** (DC component = 1, cosine component on every order up to h). |
-| **`PhasorArray.eye(n, [m], h)`** | Creates an identity matrix. All harmonic layers contain $I_{n \times m}$ (DC = I, cosine component on every order up to h on the diagonal). |
-| **`PhasorArray.random(n, m, h)`** | Generates random coefficients. Supports constraints via `time_structure`. |
+| **`PhasorArray.random(nx, ny, h, [options])`** | Generates random coefficients with specific time-domain structure. |
+| **`PhasorArray.randomPhasorArrayWithPole`** | Generates a specific PhasorArray with prescribed poles. |
 
-#### Random with Constraints
+**Example:**
 ```matlab
+% Create a 3x3 random symmetric periodic matrix with 5 harmonics
 R = PhasorArray.random(3, 3, 5, "time_structure", "symmetric");
 ```
-*   `time_structure`: `"real"` (default), `"symmetric"`, `"skew-symmetric"`, `"hermitian"`, `"hurwitz"` (stable).
 
-### Scalar Signals
-To create scalar signals (e.g., specific cos/sin waves) efficiently:
+#### Symbolic Creation
+| Method | Description |
+| :--- | :--- |
+| **`PhasorArray.sym(nx, ny, h, name)`** | Creates a symbolic PhasorArray. |
+| **`PhasorArray.ndsdpvar(n1, n2, h, [options])`** | Creates a PhasorArray populated with YALMIP `sdpvar` variables (see Optimization section). |
 
-```matlab
-% Create from specific coefficients: [X_-1, X_0, X_1]
-s = ScalarPhasorArray([0.5, 0, 0.5]); 
+#### Scalar Signals
+Efficient creation of specific scalar waves.
 
-% Create pure cosine: cos(w*t + phi) at harmonic k
-c = PhasorArray.cos(phi, k); 
-s = PhasorArray.sin(phi, k);
-```
+| Method | Description | Example |
+| :--- | :--- | :--- |
+| **`ScalarPhasorArray`** | Create from coefficients `[X_-k ... X_0 ... X_k]`. | `S = ScalarPhasorArray([0.5, 0, 0.5]);` |
+| **`PhasorArray.cos(phi, k)`** | Creates $\cos(k\omega t + \phi)$. | `C = PhasorArray.cos(pi/4, 1);` |
+| **`PhasorArray.sin(phi, k)`** | Creates $\sin(k\omega t + \phi)$. | `S = PhasorArray.sin(0, 2);` |
 
 ---
 
-## 2. Optimization with YALMIP (`ndsdpvar`)
+## 2. Information & Analysis
 
-The toolbox allows defining **periodic decision variables** for optimization problems (LMIs).
+Methods to inspect the properties of the `PhasorArray`.
+
+### Dimensions & Size
+*   **`size(A)`**: Returns `[cycles, rows, harmonics]` (Note: implementation may vary, check `dim` / `numelt`).
+*   **`dim(A)`**: Returns the total number of matrix elements per time instant ($rows \times cols$).
+*   **`numelt(A)`**: Same as `dim`.
+*   **`h(A)`**: Returns the **highest harmonic order**.
+*   **`isempty(A)`**: Returns `true` if empty.
+
+### Property Checks
+*   **`isreal(A)`**: `true` if $A(t)$ is real-valued ($X_{-k} = \overline{X_k}$).
+*   **`isimag(A)`**: `true` if $A(t)$ is purely imaginary.
+*   **`iscomplex(A)`**: `true` if $A(t)$ has significant imaginary components.
+*   **`iszero(A)`**: `true` if $A(t)$ is numerically zero.
+*   **`issymmetric(A)`**: `true` if $A(t)^T = A(t)$.
+*   **`ishermitian(A)`**: `true` if $A(t)^H = A(t)$.
+*   **`issquare(A)`**: `true` if rows == columns.
+*   **`isvector`, `isscalar`, `isrow`, `iscolumn`, `ismatrix`**: Standard MATLAB shape checks.
+
+### Detailed Info
+*   **`A.info`**: Returns a structure with properties like energy distribution, symmetry, and harmonic content.
+*   **`mreal(A)`**: Returns the real part of $A(t)$ as a `PhasorArray`.
+*   **`mimag(A)`**: Returns the imaginary part of $A(t)$ as a `PhasorArray`.
+*   **`mconj(A)`**: Returns the complex conjugate of $A(t)$ as a `PhasorArray`.
+
+### Tolerances
+*   **`tolReal(A)`**: Finds the lowest tolerance for which `isreal(A)` is true.
+*   **`tolZero(A)`**: Finds the lowest tolerance for which `iszero(A)` is true.
+
+---
+
+## 3. Mathematical Operations
+
+### Arithmetic Operators
+Standard MATLAB operators are overloaded for `PhasorArray`. They perform the corresponding operations in the **harmonic domain** (e.g., multiplication becomes convolution).
+
+| Operator | Description |
+| :--- | :--- |
+| `+`, `-` | Element-wise addition/subtraction. |
+| `*` (`mtimes`) | **Matrix multiplication** (harmonic convolution). |
+| `.*` (`times`) | Element-wise multiplication. |
+| `/`, `\` | Matrix division (using harmonic inversion). |
+| `./`, `.\` | Element-wise division. |
+| `^` (`mpower`) | Matrix power (integer exponents). |
+| `.^` (`power`) | Element-wise power. |
+
+### Linear Algebra
+*   **`inv(A)`**: Computes the inverse $A(t)^{-1}$ (pointwise in time, via FFT/IFFT).
+*   **`det(A)`**: Computes the determinant $\det(A(t))$ (pointwise in time).
+*   **`trace(A)`**: Computes the trace $\text{tr}(A(t))$.
+*   **`diag(A)`**: Extracts the diagonal or creates a diagonal matrix.
+    *   `diag(vector)` -> Diagonal matrix.
+    *   `diag(matrix)` -> Vector of diagonal elements.
+*   **`lqinv(A, B)`**: Solves the linear-quadratic inverse problem ($min ||A - X B||^2$).
+
+### Calculus
+*   **`d(A, [T])`**: Computes the time derivative $\dot{A}(t)$. In the harmonic domain, multiplies coefficient $k$ by $j k \omega$.
+*   **`antiD(A, [T])`**: Computes the anti-derivative (primitive) of $A(t)$.
+
+### Comparison & Logic
+*   `lt (<)`, `gt (>)`, `le (<=)`, `ge (>=)`, `ne (~=)`, `eq (==)`: Element-wise comparison (based on `pvalue`).
+*   `and (&)`, `or (|)`, `not (~)`: Logical operations.
+
+---
+
+## 4. Phasor Manipulation & Structure
+
+### Reshaping & concatenation
+*   **`reshape(A, sz)`**: Reshapes the matrix dimensions.
+*   **`permute(A, order)`**: Permutes dimensions.
+*   **`vect(A)`**: Vectorizes the matrix (stacks columns).
+*   **`squeeze(A)` / `squeeval(A)`**: Removes singleton dimensions.
+*   **`horzcat` (matrix, matrix)**: `[A, B]`
+*   **`vertcat` (matrix; matrix)**: `[A; B]`
+*   **`blkdiag(A, B, ...)`**: Constructs a block diagonal matrix.
+*   **`repmat(A, M, N)`**: Replicates the matrix.
+*   **`repeat(A, m)`**: Repeats the signal over its period (frequency scaling).
+
+### Extraction & Assignment
+*   **`extract(A, idx)`**: Extracts specific harmonics.
+*   **`sub(A, i, j)`**: Extracts a submatrix `A(i, j)`.
+*   **`phas(A, k)`**: Extracts the $k$-th harmonic coefficient (can differ from direct indexing).
+*   **`phasAssign(A, k, val)`**: Assigns a value to the $k$-th harmonic.
+
+### Flipping & Rotation
+*   **`transpose(A)` (`.'`)**: $A(t)^T$.
+*   **`ctranspose(A)` (`'`)**: $A(t)^H$.
+*   **`flip(A, dim)`**: Flips along a dimension.
+*   **`fliplr(A)`, `flipud(A)`**: Flip left-right / up-down.
+*   **`rot90(A)`**: Rotate 90 degrees.
+*   **`retro(A)`**: Returns $A(-t)$ (Time reversal).
+
+### Representation Forms
+Utilities to convert harmonic storage formats (useful for debugging or specific solvers).
+*   **`ImagRealForm`**: Maps negative harmonics to Imaginary part, positive to Real part.
+*   **`RealImagForm`**: Maps negative harmonics to Real part, positive to Imaginary part.
+*   **`SinCosForm`**: Sine and Cosine coefficients.
+*   **`AngleAmpForm`**: Phase and Amplitude.
+
+### Base Changing
+*   **`expandBase(A, m)`**: Expands frequency base (inserts zeros).
+*   **`squishBase(A, m)`**: Reduces frequency base (removes harmonics).
+
+---
+
+## 5. Truncation & Filtering
+
+Methods to manage the number of harmonics and remove noise.
+
+*   **`trunc(A, m)`**: Truncates to $m$ harmonics.
+*   **`reduce(A)`**: Removes negligible harmonics.
+*   **`neglect(A, tol)`**: Sets small coefficients to zero.
+*   **`pad(A, k)`**: Adds zero phasors to increase harmonic count.
+
+---
+
+## 6. Harmonic Domain Analysis (Toeplitz & Hankel)
+
+Tools for converting `PhasorArray` into Lifted System representations (Toeplitz/Hankel matrices).
+
+### Toeplitz Matrices
+*   **`TB(A, m)`**: **Toeplitz Block** matrix (Block is Toeplitz).
+*   **`BT(A, m)`**: **Block Toeplitz** matrix (Toeplitz structure of blocks).
+*   **`spTB`**, **`spBT`**: Sparse versions.
+*   **`FvTB(A, h)`**, **`F_tb(A, m)`**: Fourier representation vectors compatible with TB forms.
+
+### Hankel Matrices
+*   **`TBHankel(A, m)`**: Computes Toeplitz Block Hankel matrices.
+*   **`BTHankel(A, m)`**: Computes Block Toeplitz Hankel matrices.
+
+### Eigenvalues
+*   **`HmqEig(A)`**: Eigenvalues of the Toeplitz Block matrix.
+*   **`HmqNEig(A)`**: Eigenvalues of `T_tb - N_tb`.
+
+---
+
+## 7. Time-Domain & Simulation
+
+Methods to evaluate and simulate the system in time.
+
+### Evaluation
+*   **`evalTime(A, T, t)`**: Evaluates $A(t)$ at time points `t`.
+*   **`evalp(A, angle)`**: Evaluates at a phase angle (0 to $2\pi$).
+*   **`sim(A, ...)`**: Wrapper for time evaluation.
+
+### Simulation (ODE)
+*   **`initial(A, x0, T, ...)`**: Simulates free response $\dot{x} = A(t)x$.
+*   **`lsim(A, tfinal, ...)`**: Simulates forced response $\dot{x} = A(t)x + B(t)u$.
+
+---
+
+## 8. Energy Analysis
+*   **`energy(A)`**: Total energy of the signal.
+*   **`realEnergy(A)`**, **`imagEnergy(A)`**: Energy of real/imaginary parts.
+*   **`ACenergy(A)`**: Energy excluding DC.
+*   **`DCenergy(A)`**: Energy of DC component.
+*   **`pageEnergy(A)`**: Energy of each harmonic.
+
+---
+
+## 9. Visualization
+
+*   **`plot(A, [T])`**: 2D plot of time evolution.
+*   **`plot3D(A)`**: 3D plot (Real vs Imag vs Time).
+*   **`stem(A)`**: 2D stem plot of harmonics.
+*   **`stem3(A)`**: 3D stem plot of harmonics.
+*   **`barsurf(A)`**: 3D bar surface plot.
+
+---
+
+## 10. Optimization with YALMIP
+
+The toolbox supports defining periodic decision variables for LMI optimization.
 
 ### `PhasorArray.ndsdpvar`
-Creates a `PhasorArray` populated with YALMIP `sdpvar` objects.
+Creates a `PhasorArray` where coefficients are `sdpvar` objects.
 
+**Syntax**: `P = PhasorArray.ndsdpvar(n, n, h, [options])`
+
+**Options**:
+*   `"PhasorType"`: `"symmetric"` (default), `"full"`, `"hermitian"`, etc.
+*   `"real"`: `true` (default). Enforces conjugate symmetry for real-valued $P(t)$.
+
+**Example**:
 ```matlab
-P = PhasorArray.ndsdpvar(n, n, h, [options]);
-```
-
-**Options:**
-*   **`"PhasorType"`**: Structure of the harmonic matrices.
-    *   `"symmetric"`: $P_k = P_k^T$ (Default).
-    *   `"full"`: No structure.
-    *   `"hermitian"`, `"skew"`, etc.
-*   **`"real"`**: `true` (Default). Enforces $P_{-k} = \text{conj}(P_k)$, ensuring $P(t)$ is real-valued.
-
-### Advanced Usage: Periodic Diagonal Matrices
-To create a periodic matrix $W(t)$ that is strictly diagonal for all $t$:
-
-```matlab
-% 1. Create a column vector of periodic variables
-w = PhasorArray.ndsdpvar(n, 1, h, "PhasorType", "full");
-
-% 2. Diagonalize it
-W = diag(w); 
-% W is now an (n x n) PhasorArray where W(t) is diagonal.
-```
-
----
-
-## 3. Operations & Manipulation
-
-### Arithmetic
-*   **Standard**: `+`, `-`, `*` (Harmonic Convolution), `/`, `\`.
-*   **Element-wise**: `.*`, `./`, `.^`.
-*   **Differentiation**: `A.diff()` or `d(A)` (Time derivative $\dot{X}_k = j k \omega X_k$).
-
-### Structure & Parts
-*   **`mreal(A)`**: Returns the *real part* of the time signal $A(t)$ as a PhasorArray.
-    *   $Y = \text{mreal}(X) \iff Y(t) = \text{Re}(X(t))$.
-*   **`mimag(A)`**: Returns the *imaginary part* of $A(t)$.
-*   **`isreal(A)`**: Checks if $A(t)$ is real-valued (conjugate symmetry of harmonics).
-*   **`diag(A)`**: Extracts diagonal or creates diagonal PhasorArray.
-
-### Analysis
-*   **`A.Energy`**: Total energy ($\ell_2$ norm).
-*   **`A.info`**: Detailed report on energy distribution, symmetry, and harmonic content.
-
----
-
-## 4. Visualization
-
-*   **`plot(A, [T])`**: Plots the time-domain evolution $A(t)$ over period $T$.
-*   **`stem3(A)`**: 3D stem plot of harmonic coefficients (Real vs Imag vs Harmonic Index).
-
----
-
-## 5. Typical Workflow Example
-
-```matlab
-% 1. Define a periodic system matrix
-A0 = [-1 1; -10 -1];
-A1 = [0.5 0; 0 0.5];
-A = PhasorArray(zeros(2,2));  % Initialize
-A = A + ScalarPhasorArray(A0);                  % Add DC
-A = A + ScalarPhasorArray(A1)*PhasorArray.cos;   % Add AC component
-
-% 2. Define a Lyapunov candidate (sdpvar)
-P = PhasorArray.ndsdpvar(2, 2, 5, "PhasorType", "symmetric");
-
-% 3. Check definiteness (LMI constraint on Toeplitz form)
-F = [ P.T_tb(5) >= eye(size(P.T_tb(5))) * 0.001 ]; 
-
-% 4. Solve...
+% Define a Lyapunov candidate P(t) > 0
+P = PhasorArray.ndsdpvar(2, 2, 3, "PhasorType", "symmetric");
+F = [ P.T_tb(3) >= 0 ]; 
 ```
