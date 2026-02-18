@@ -128,3 +128,53 @@ Methods to combine and modify systems.
 *   **`stem(sys)`**: Plots the harmonic coefficients (spectrum) of the system matrices.
 *   **`evalAngle(sys, angle)`**: Evaluates the system matrices at a specific phase angle $\theta$.
 
+---
+
+## 9. Examples
+
+### Basic Creation and Visualization
+```matlab
+T = 0.1; % Period
+nx = 3; nu = 2; ny = 3;
+
+% Create a periodic State Matrix A (3x3) with poles around -15, -10, -5
+A = PhasorArray.randomPhasorArrayWithPole(3, [-15 -10 -5], T, 'h', 10).reduce(10);
+
+% Create random input/output matrices
+B = PhasorArray.random(nx, nu, 5);
+C = PhasorArray.random(ny, nx, 5);
+
+% Create PhasorSS object
+sys = PhasorSS(A, B, C, [], T, "InputName", {'U', 'W'}, 'OutputName', {"z_1", "z_2", "z_3"});
+
+% Visualize the matrices
+figure;
+sys.plot();
+```
+
+### Time-Domain Simulation
+```matlab
+% Initial Condition Response
+x0 = ones(3,1);
+figure;
+initial(sys, x0, 20*T);
+
+% Step Response
+figure;
+[y, t] = step(sys, 20*T);
+plot(t, sum(y, 3)); % Sum over outputs for visualization
+
+% Step Response with Periodic Input
+UW = PhasorArray.random(2, 1, 5); % 2 inputs, 1 harmonic column
+figure;
+[y, t] = stepu(sys, 20*T, UW); % Response to a periodic step 'UW'
+plot(t, sum(y, 3));
+
+% General Simulation (lsim) with arbitrary time input
+t = 0 : T/100 : 20*T - T/100;
+u_sig = [t*25 - 70; atan((t - 4*T)/0.3)*30]; % Arbitrary input signal
+figure;
+lsim(sys, t, u_sig, x0);
+```
+
+
