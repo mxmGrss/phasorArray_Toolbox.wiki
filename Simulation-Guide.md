@@ -74,7 +74,7 @@ Use `PhasorSS` simulation methods when you are working with Input/Output systems
 ### The Equation
 The `PhasorSS` methods solve the standard state-space equation:
 
-$$ \begin{cases} \dot{x}(t) = A(t)x(t) + B(t)u(t) \\ y(t) = C(t)x(t) + D(t)u(t) \end{cases} $$
+$$ \begin{cases} \dot{x}(t) = A(t)x(t) + B(t)u(t) \\\\ y(t) = C(t)x(t) + D(t)u(t) \end{cases} $$
 
 ### System Types: LTP vs. LPP (LTV vs. LPV)
 
