@@ -145,9 +145,9 @@ Available `"time_structure"` options: `'real'` (default), `'symmetric'`, `'antis
 
 Generates a random `PhasorArray` $A$ whose **poles** are the eigenvalues of the infinite-dimensional operator
 
-$$\mathcal{T}_{\mathrm{tb}}(A) - \omega\,\mathcal{N}$$
+$$\mathcal{T}_{\mathrm{tb}}(A) - \omega \mathcal{N}$$
 
-where $\mathcal{T}_{\mathrm{tb}}(A)$ is the Toeplitz Block matrix associated with $A$ and $\mathcal{N} = \mathrm{diag}(jk)_{k\in\mathbb{Z}}$ is the shift matrix (harmonic derivative operator).
+where $` \mathcal{T}_{\mathrm{tb}}(A) `$ is the Toeplitz Block matrix associated with $A$ and $`\mathcal{N} = \mathrm{diag}(jk)_{k\in\mathbb{Z}}`$ is the shift matrix (harmonic derivative operator).
 
 ```matlab
 A = PhasorArray.randomPhasorArrayWithPole(3, [-1 -2 -3], 2*pi);
