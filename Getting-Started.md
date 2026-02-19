@@ -38,8 +38,10 @@ disp(['DC component of x: ', num2str(double(dc_component))]);
 
 ## 3. Defining a Periodic System Matrix A(t)
 
-Consider a rotational matrix commonly found in frame transformations:
-$$ A(t) = \begin{bmatrix} 0 & \omega \\ -\omega & 0 \end{bmatrix} + \begin{bmatrix} \cos(\omega t) & 0 \\ 0 & \cos(\omega t) \end{bmatrix} $$
+Consider a rotational matrix commonly found in frame transformations: 
+
+$$ A(t) = \begin{bmatrix} 0 & \omega \\ -\omega & 0 \end{bmatrix} + \begin{bmatrix} \cos(\omega t) & 0 \\ 0 & \cos(\omega t) \end{bmatrix}. $$
+
 
 ```matlab
 % Constant part
