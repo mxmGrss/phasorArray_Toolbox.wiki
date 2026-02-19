@@ -103,3 +103,8 @@ optimize(LMI);
 P_val = sdpval(P);
 plot(P_val); % Visualize the periodic Lyapunov matrix
 ```
+
+## References
+
+If you use the YALMIP integration in your research, please cite:
+1.  **[YALMIP](https://yalmip.github.io/)**: Löfberg, J. (2004). *YALMIP : A Toolbox for Modeling and Optimization in MATLAB*. In Proceedings of the CACSD Conference (pp. 284–289). Taipei, Taiwan.

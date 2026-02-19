@@ -37,6 +37,19 @@ This script will:
 
 > **Note**: The script adds the folders to the path for the **current session only** unless you save the path. To make it permanent, run `savepath` after installation.
 
+### 3. Testing and Validation
+
+To verify that the toolbox is correctly installed and functioning on your system, run the provided test suites.
+
+1.  **Run All Tests (Easiest)**: After running `installToolbox`, simply click the link **"Run All Global Tests"** that appears in the Command Window output.
+2.  **Run Manually**: You can also run the test suites individually:
+    ```matlab
+    results_basic = test_PhasorArray_basic();       % Core functionality (36 tests)
+    results_advanced = test_PhasorArray_advanced(); % Advanced features & solver checks (29 tests)
+    ```
+
+If all tests pass (all green checkmarks), the toolbox is fully operational.
+
 ## Troubleshooting
 
 *   **"Undefined function or variable 'PhasorArray'"**: This means the toolbox is not on your path. Re-run `installToolbox` or manually add the folder `phasorArray_Toolbox/Fonctions` (and its subfolders) to your path.
