@@ -98,9 +98,9 @@ $A(t)$ is a complex symmetric matrix ($A = A^\top$, but $A \neq A^\text{H}$). Un
 #### The "Skew-symmetric" case ($A_k^\top = -A_k$)
 $A(t)$ is complex anti-symmetric, and its diagonal consists of zeros (even if $A_0$ is complex).
 
-#### The "Complex Hermitian" case ($A(t) = A^\text{H}(t)$)
+#### The "Complex Hermitian" case ( $A(t) = A^\text{H}(t)$ )
 For $A(t)$ to be Hermitian in the time domain, phasors must satisfy $A_{-k} = A_k^\text{H}$.
-- If using `'real', true`, $A(t)$ is Hermitian **if and only if** $A_k$ is symmetric ($A_k = A_k^\top$). This produces a **real symmetric** periodic matrix.
+- If using `'real', true`, $A(t)$ is Hermitian **if and only if** $A_k$ is symmetric ( $A_k = A_k^\top$ ). This produces a **real symmetric** periodic matrix.
 - In this case, `A.isreal` is **`true`**, as the toolbox property specifically denotes the reality of the **time-domain signal** $A(t)$ (guaranteed by the conjugate symmetry $A_{-k} = \text{conj}(A_k)$).
 - For a **complex Hermitian** $A(t)$, you must manually link the harmonics. A common workaround is to construct it from positive harmonics:
 
@@ -128,7 +128,7 @@ A = PhasorArray(cat(3, flip(pagectranspose(A_pos), 3), A0, A_pos));
 Analysis of the case where **$A_k$ are pairwise conjugate ($A_{-k} = \bar{A}_k$)** AND **skew-symmetric ($A_k^\top = -A_k$)**.
 
 ### 1. Analysis of the coefficients $A_k$
-*   **$A_k^\top = -A_k$**: The base matrices are complex skew-symmetric. Their diagonal is zero, and $(A_k)_{ij} = -(A_k)_{ji}$.
+*   **$A_k^\top = -A_k$**: The base matrices are complex skew-symmetric. Their diagonal is zero, and $(A_k)_{ij} = -(A_k)_{ji}$ .
 *   **$A_{-k} = \bar{A}_k$**: Reality condition for the total sum.
 *   **$A_0$**: Since $A_0 = \bar{A}_0$ and $A_0^\top = -A_0$, then **$A_0$ is a real skew-symmetric matrix**.
 
