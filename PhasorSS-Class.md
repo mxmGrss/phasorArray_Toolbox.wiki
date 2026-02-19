@@ -88,9 +88,10 @@ simulate the system response in the time domain.
 
 Tools for analyzing the system in the frequency/harmonic domain.
 
-*   **`HmqBode(sys, h, T, ...)`**: Plots the **Harmonic Bode Plot**.
     *   Visualizes magnitude and phase relations between input and output harmonics.
     *   Uses Lifted System representation (Toeplitz matrices).
+
+![Harmonic DC Gain (Effective Transfer)](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/harmonic_transfer_dcgain.svg?raw=true)
 *   **`hmqDcGain(sys, h, T)`**: Computes the **DC Gain** of the harmonic transfer function.
 *   **`toeplitzSS(sys, h, [T])`**: Converts the periodic system into a large **Time-Invariant LTI** system using Toeplitz matrices.
     *   Useful for analyzing stability and frequency response using standard LTI tools.

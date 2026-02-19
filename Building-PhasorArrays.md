@@ -32,6 +32,8 @@ A *periodic matrix* $A(t) = \sum_{k=-h}^{h} A_k\, e^{jk\omega t}$ is stored inte
 > [!IMPORTANT]
 > The third dimension **must always be odd**. The central slice is the DC component.
 
+![Phasor vs Time Reconstruction](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/reconstruction_h_comparison.svg?raw=true)
+
 ---
 
 ## 2. The Main Constructor

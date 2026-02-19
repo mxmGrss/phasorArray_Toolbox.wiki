@@ -43,6 +43,9 @@ $$
 \end{bmatrix}
 $$
 
+![Toeplitz Block Structure (Spy Plot)](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/toeplitz_structure_spy.svg?raw=true)
+![Toeplitz Block Structure (Bar Mapping)](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/toeplitz_structure_barsurf.svg?raw=true)
+
 ### Two equivalent formalisms: `_tb` vs `_bt`
 
 The toolbox provides two ways to organize this operator as a finite-dimensional matrix, depending on how the Kronecker product is structured:

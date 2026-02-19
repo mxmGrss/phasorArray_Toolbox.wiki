@@ -7,6 +7,8 @@ It simplifies the manipulation of time-periodic matrices by transforming them in
 *   **Power Converters** (DC/DC, AC/DC, Grid-Tied Inverters)
 *   **Rotating Machinery** (PMSM, Induction Motors)
 
+![Gibbs Effect Reconstruction](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/gibbs_effect_animation.gif?raw=true)
+
 
 ## Key Features
 

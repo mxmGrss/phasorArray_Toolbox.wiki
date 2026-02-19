@@ -41,6 +41,9 @@ fprintf('Total: %.4f, DC: %.4f, AC: %.4f\n', E_total, E_dc, E_ac);
 
 - **Harmonic truncation validation**: compare `ACenergy` before and after `reduce`/`trunc` to quantify the information loss. A typical threshold for negligible loss is less than 0.1% of the total energy.
 - **Spectral decay**: inspect `pageEnergy` to see how fast harmonics decay. This is critical for choosing an appropriate truncation order $h$ that captures the system dynamics without unnecessary computational overhead.
+
+![Harmonic Spectrum (Spectral Decay)](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/spectral_decay.svg?raw=true)
+
 - **Real-valuedness check**: if `imagEnergy(A) / energy(A) < 1e-12`, the signal is effectively real-valued in time, allowing the use of **`isreal`** optimizations.
 
 ### `mreal`, `mimag`, and `mconj`
@@ -124,9 +127,14 @@ end
 Evaluates $A(t)$ over one or more periods and plots each element $A_{ij}(t)$.
 
 ```matlab
+```matlab
 A = PhasorArray.random(3, 3, 5);
 plot(A, 2*pi);   % plots all 9 elements over one period T=2π
 ```
+
+![Time-Domain Evaluation](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/time_domain_evaluation_Ar.svg?raw=true)
+
+![Energy per harmonic (Stem)](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/harmonic_spectrum_stem_Ar.svg?raw=true)
 
 ### `plot3D(A)` — 3D plot
 
@@ -165,6 +173,8 @@ A surface plot of $|A_{ij,k}|$ where the axes are (row index or column index) ×
 ```matlab
 barsurf(A);
 ```
+
+![Bar Surface Magnitude Map](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/toeplitz_structure_barsurf.svg?raw=true)
 
 ---
 

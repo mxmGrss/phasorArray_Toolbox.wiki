@@ -227,6 +227,9 @@ Constraints = [Constraints, P.T_tb(h) >= 1e-6 * eye(sz_TB)];
 > [!WARNING]
 > **Scaling with Harmonic Order $h$:**
 > The `T_tb` operator transforms a periodic operation into a static matrix inequality of size $n(2h+1) \times n(2h+1)$. 
+
+![Toeplitz Block Structure](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/toeplitz_structure_spy.svg?raw=true)
+
 > - **Memory:** Toeplitz constructions scale as $O(h^2)$.
 > - **Solver Complexity:** Standard SDP solvers (MOSEK, SeDuMi) typically scale cubically with the size of the constraint. 
 > - **Recommendation:** For very high $h$ (> 100), consider using frequency-domain discretization or localized constraints to maintain performance.
