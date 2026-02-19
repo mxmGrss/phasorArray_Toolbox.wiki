@@ -135,10 +135,13 @@ plot(A, 2*pi);   % plots all 9 elements over one period T=2π
 ![Time-Domain Evaluation](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/time_domain_evaluation_Ar.svg?raw=true)
 
 ![Energy per harmonic (Stem)](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/harmonic_spectrum_stem_Ar.svg?raw=true)
+![Energy per harmonic (3D Stem)](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/harmonic_spectrum_stem3_Ar.svg?raw=true)
 
 ### `plot3D(A)` — 3D plot
 
 Plots the evolution in a Real–Imaginary–Time space. Useful for visualizing complex-valued signals.
+
+![3D Time-Domain Evaluation](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/time_domain3D_evaluation_Ar.svg?raw=true)
 
 ```matlab
 c = PhasorArray.cos();
@@ -175,6 +178,7 @@ barsurf(A);
 ```
 
 ![Bar Surface Magnitude Map](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/toeplitz_structure_barsurf.svg?raw=true)
+![PhasorArray Magnitude Map](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/phasorArray_barsurf.svg?raw=true)
 
 ---
 
