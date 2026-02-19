@@ -27,13 +27,103 @@ S = blkdiag(A_full, D);
 ```
 
 ### Supported Variable Structures in `ndsdpvar`
-The `'PhasorType'` argument defines the structure of each **phasor slice** (standard YALMIP types):
-- `'symmetric'` (default): $X_k = X_k^\top$.
-- `'full'`: No internal symmetry within the slice.
-- `'skew'`: $X_k = -X_k^\top$.
+The `'PhasorType'` argument defines the structure of each **phasor slice** (standard YALMIP types). The parametrizations supported are:
+- `'full'`: Full $n \times n$ matrix (no internal symmetry).
+- `'symmetric'` (default): Symmetric $n \times n$ matrix ($X_k = X_k^\top$).
+- `'skew'`: Skew-symmetric ($X_k = -X_k^\top$).
+- `'diagonal'`: Diagonal matrix.
+- `'toeplitz'`: Symmetric Toeplitz.
+- `'hankel'`: Unsymmetric Hankel (zero below the first anti-diagonal).
+- `'rhankel'`: Symmetric Hankel.
 
 ### Real-valued vs. Complex-valued
 By default, `ndsdpvar(..., 'real', true)` ensures that the resulting `PhasorArray` represents a **real-valued periodic signal** in the time domain by enforcing conjugate symmetry between positive and negative harmonics ($X_{-k} = \text{conj}(X_k)$).
+
+## Symmetries and Time-Domain Properties
+
+The structure of the phasor coefficients ($A_k$) directly determines the properties of the time-domain matrix $A(t)$.
+
+### 1. Real-Valued Signals ($A_{-k} = \text{conj}(A_k)$)
+
+| If $A_k$ are... | Then $A(t)$ is... | Time-Domain Property |
+| :--- | :--- | :--- |
+| **Full (General)** | Real | General $A(t)$ |
+| **Symmetric** ($A_k^\top = A_k$) | Real Symmetric | $A(t) = A(-t)$ (Even Function) |
+| **Hermitian** ($A_k^\text{H} = A_k$) | **Real** | $A^\top(t) = A(-t)$ |
+| **Imaginary + Hermitian** | **Real Anti-symmetric** | $A(t) = -A(-t)$ (Odd Function) |
+| **Diagonal** | Real Diagonal | $A(t)$ is a diagonal of real signals |
+| **Toeplitz** | Real Toeplitz | Shift structure is preserved |
+
+### 2. Complex-Valued Signals ($A_k$ independent)
+
+Since $A(t)$ is a linear combination of matrices, if all $A_k$ belong to a vector space (Symmetric, Diagonal, Toeplitz, etc.), **$A(t)$ remains in that space**, but with complex coefficients.
+
+| If $A_k$ are... | $A(t)$ will be... | Mathematical Property |
+| :--- | :--- | :--- |
+| **Full** | **Complex Full** | No specific symmetry |
+| **Symmetric** | **Complex Symmetric** | $A(t)^\top = A(t)$ |
+| **Skew-symmetric** | **Complex Anti-symmetric** | $A(t)^\top = -A(t)$ |
+| **Diagonal** | **Complex Diagonal** | $A(t)_{i,j} = 0$ if $i \neq j$ |
+| **Toeplitz / Hankel** | **Complex Toeplitz / Hankel** | Repetition structure is preserved |
+| **Hermitian** | **General Complex** | **$A(t)^\text{H} = A(-t)$** |
+| **Purely Imaginary** | **Purely Imaginary** | $A(t) = j \times (\text{Real Matrix})$ |
+
+---
+
+### Technical Notes on Subtleties
+
+#### The "Hermitian" case ($A_k^\text{H} = A_k$)
+If each $A_k$ is Hermitian, $A(t)$ is **NOT** Hermitian in the classical sense. Indeed, $(A_k e^{jk\theta})^\text{H} = A_k^\text{H} e^{-jk\theta} = A_k e^{-jk\theta}$. Summing them up gives $A(t)^\text{H} = A(-t)$. The Hermiticity of the coefficients creates a link between positive and negative time.
+
+#### The "Symmetric" case ($A_k^\top = A_k$)
+$A(t)$ is a complex symmetric matrix ($A = A^\top$, but $A \neq A^\text{H}$). Unlike the real case, its eigenvalues are not necessarily real.
+
+#### The "Skew-symmetric" case ($A_k^\top = -A_k$)
+$A(t)$ is complex anti-symmetric, and its diagonal consists of zeros (even if $A_0$ is complex).
+
+---
+
+### Deep Dive: Skew-Symmetric + Conjugate Case
+
+Analysis of the case where **$A_k$ are pairwise conjugate ($A_{-k} = \bar{A}_k$)** AND **skew-symmetric ($A_k^\top = -A_k$)**.
+
+#### 1. Analysis of the coefficients $A_k$
+*   **$A_k^\top = -A_k$**: The base matrices are complex skew-symmetric. Their diagonal is zero, and $(A_k)_{ij} = -(A_k)_{ji}$.
+*   **$A_{-k} = \bar{A}_k$**: Reality condition for the total sum.
+*   **$A_0$**: Since $A_0 = \bar{A}_0$ and $A_0^\top = -A_0$, then **$A_0$ is a real skew-symmetric matrix**.
+
+#### 2. Nature of $A(t)$
+Since skew-symmetry is linear, the structure is preserved by the sum:
+1.  **Reality:** $A(t)$ is **real** for all $t$.
+2.  **Anti-symmetry:** $A(t)$ is a **real skew-symmetric matrix** for all $t$.
+    *   $A(t)^\top = -A(t)$.
+    *   Consequence: The diagonal of $A(t)$ is **zero** at all times.
+3.  **Time Evolution:**
+    With $A_k = R_k + j I_k$ (where $R_k, I_k$ are real skew-symmetric matrices):
+    $$A(t) = A_0 + 2 \sum_{k=1}^m \left( R_k \cos(k\theta) - I_k \sin(k\theta) \right)$$
+    *   $A(t)$ has an **even part** (cosine) and an **odd part** (sine).
+    *   $A(t)$ has no specific temporal symmetry unless $I_k$ or $R_k$ are zero.
+
+#### 3. Comparison: Hermitian vs Skew-Symmetric (Conjugate Case)
+
+| Property | $A_k$ Hermitian + Conjugate | $A_k$ Skew-Symmetric + Conjugate |
+| :--- | :--- | :--- |
+| **Is $A(t)$ real?** | **Yes** | **Yes** |
+| **Diagonal of $A(t)$** | Can be non-zero | **Always zero** |
+| **Relation $A(t)^\top$** | $A(t)^\top = A(-t)$ | **$A(t)^\top = -A(t)$** |
+| **Temporal Relation** | None (Even + Odd) | None (Even + Odd) |
+| **Eigenvalues** | Real (if $A^\top=A$) or complex | **Purely imaginary** (or zero) |
+
+---
+
+### Comparison of the "Two Worlds"
+
+| Property | Case $A_{-k} = \text{conj}(A_k)$ (Conjugate) | Case $A_k$ are independent |
+| :--- | :--- | :--- |
+| **Values of $A(t)$** | Real | Complex |
+| **Spectrum (Eigenvalues)** | Real (if symmetric) or complex | Always complex |
+| **Physical Meaning** | Classical temporal signal | Phase field / Analytical signal |
+| **Link $t \to -t$** | Determined by conjugation | No link (unless $A_k$ is Hermitian) |
 
 ## Extracting Optimization Results
 
