@@ -1,1 +1,1 @@
-test
+The Phasor Array Toolbx - A matlab toolbox for harmonic modelling and control, maintained by the CRAN
