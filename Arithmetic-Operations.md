@@ -133,18 +133,68 @@ Ah = A';     % 2×3, h=5 — note the harmonic reversal
 
 ### Determinant `det(A)`
 - **Time domain**: $c(t) = \det(A(t))$
-- Computed pointwise: IFFT → `det` at each sample → FFT
+- Computed pointwise: IFFT → `det` at each sample → FFT (same mechanism as `inv`)
 - Returns a **scalar PhasorArray**
+- The result has infinitely many harmonics in general; auto-truncated
+
+```matlab
+A = PhasorArray.random(3, 3, 5);
+[PhDet, det_t] = det(A);    % scalar PhasorArray + time-domain values
+
+% With options (same as inv/PhasorInv):
+[PhDet, det_t] = det(A, 'nT', 2, 'autoTrunc', true);
+[PhDet, det_t] = det(A, 'reduceThreshold', 1e-15, 'reduceMethod', 'absolute');
+```
 
 ### Trace `trace(A)`
 - **Time domain**: $c(t) = \mathrm{tr}(A(t)) = \sum_i A_{ii}(t)$
-- **Harmonic domain**: $c_k = \sum_i (A_{ii})_k$ (sum of diagonal phasors)
+- **Harmonic domain**: $c_k = \sum_i (A_{ii})_k$ (sum of diagonal phasors via `diag`)
 - Computed purely in the harmonic domain (no FFT needed)
 
 ```matlab
 A = PhasorArray.random(3, 3, 5);
-d = det(A);    % scalar PhasorArray
-t = trace(A);  % scalar PhasorArray
+t = trace(A);        % full phasor trace (scalar PhasorArray)
+t0 = trace(A, '0');  % DC component only (scalar numeric value)
+```
+
+---
+
+## 7b. Diagonal: `diag`
+
+Dual semantics, like MATLAB's built-in `diag`:
+
+- **Vector → Diagonal matrix**: if `A` is a vector PhasorArray, `diag(A)` constructs a diagonal matrix
+- **Square matrix → Diagonal vector**: if `A` is square, `diag(A)` extracts the diagonal
+- Supports **diagonal offset** `K`: `diag(A, K)` places/extracts on the $K$-th diagonal
+
+```matlab
+% Build a diagonal PhasorArray from a vector
+v = PhasorArray.random(3, 1, 5);
+D = diag(v);        % 3×3 diagonal PhasorArray
+D1 = diag(v, 1);    % 4×4 with v on the +1 diagonal
+
+% Extract the diagonal of a square PhasorArray
+A = PhasorArray.random(3, 3, 5);
+d = diag(A);         % 3×1 vector PhasorArray
+```
+
+> [!TIP]
+> `diag` accepts **`ndsdpvar`** and **symbolic** PhasorArrays. Combined with `blkdiag`, `[A; B]`, `[A, B]`, and other constructors that also support these types, this allows building large structured optimization problems (LMIs, SDP) directly in the PhasorArray formalism.
+
+---
+
+## 7c. Least-Squares Division: `lqinv`
+
+Solves the **linear-quadratic inverse** problem:
+$$\hat{X} = \arg\min_{X} \|A - X B\|^2$$
+
+where the norm is the phasor energy norm. Useful when `B` is non-invertible or when you want a least-squares fit.
+
+```matlab
+A = PhasorArray.random(3, 2, 5);
+B = PhasorArray.random(4, 2, 3);
+X = lqinv(A, B);                      % 3×4 PhasorArray
+X = lqinv(A, B, 'mOut', 10);          % specify output harmonic order
 ```
 
 ---
@@ -246,6 +296,8 @@ Also available: `troplus` ($A^T \oplus B$), `ctroplus` ($A^H \oplus B$).
 | `A'` | $A(t)^H$ | $C_k = \overline{A_{-k}}^T$ | $h_A$ |
 | `det(A)` | $\det(A(t))$ | IFFT → det → FFT | $\infty$ (truncated) |
 | `trace(A)` | $\mathrm{tr}(A(t))$ | $c_k = \sum_i (A_{ii})_k$ | $h_A$ |
+| `diag(v)` | $\mathrm{diag}(v(t))$ | slice-by-slice diagonal | $h_A$ |
+| `lqinv(A,B)` | $\min\|A-XB\|^2$ | symbolic least-squares | configurable |
 | `d(A,T)` | $\dot{A}(t)$ | $C_k = jk\omega A_k$ | $h_A$ |
 | `antiD(A,T)` | $\int A(t)\,dt$ | $C_k = A_k/(jk\omega)$, DC → 0 | $h_A$ |
 | `A^m` | $A(t)^m$ | repeated convolution | $m \cdot h_A$ |

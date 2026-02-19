@@ -468,6 +468,38 @@ B = repmat(A, 3, 1);   % 3x1 column of cos(ωt)
 
 ---
 
+## 10b. Changing the Frequency Base: `expandBase`, `squishBase`
+
+These operations change the **fundamental frequency** $\omega_0$ of the PhasorArray, which is useful when combining signals whose periods are integer multiples of each other.
+
+### `expandBase(A, m)` — lower the fundamental frequency
+
+Inserts $m-1$ zero-valued phasors between each existing one, effectively mapping harmonics $k$ to harmonics $km$. The new fundamental frequency is $\omega_1 = \omega_0 / m$.
+
+$$A(t) = \sum_k A_k e^{jk\omega_0 t} \quad \xrightarrow{\text{expandBase}(m)} \quad \sum_k A_k e^{jkm\omega_1 t}$$
+
+The **signal itself is unchanged** — only its representation uses a finer harmonic grid.
+
+```matlab
+A = PhasorArray.random(3, 3, 5);  % h=5, base ω₀
+B = expandBase(A, 3);              % h=15, base ω₀/3
+% B represents the same signal, with zeros at non-multiple harmonics
+```
+
+### `squishBase(A, m)` — raise the fundamental frequency
+
+Keeps only every $m$-th phasor, effectively mapping the fundamental frequency from $\omega_0$ to $m\omega_0$.
+
+```matlab
+A = PhasorArray.random(3, 3, 6);  % h=6, base ω₀
+B = squishBase(A, 3);              % h=2, base 3ω₀
+```
+
+> [!WARNING]
+> `squishBase` **discards** harmonics that are not multiples of $m$. If those harmonics are non-zero, the operation is **lossy** and a warning is issued. Always check that the discarded harmonics are negligible.
+
+---
+
 ## 11. Quick Reference Table
 
 | Goal | Method | Example |
@@ -489,6 +521,9 @@ B = repmat(A, 3, 1);   % 3x1 column of cos(ωt)
 | Horizontal concat | `[A, B]` | Auto-pad harmonics |
 | Vertical concat | `[A; B]` | Auto-pad harmonics |
 | Block diagonal | `blkdiag(A, B)` | Auto-pad harmonics |
+| Lower freq. base | `expandBase(A, m)` | $\omega_0 \to \omega_0/m$ |
+| Raise freq. base | `squishBase(A, m)` | $\omega_0 \to m\omega_0$ (lossy) |
 | Access raw slice | `pA(i,j,k)` | `pA(1,1,3)` → DC |
 | Access harmonic | `pA{i,j,k}` | `pA{1,1,0}` → DC |
 | Extract sub-PhasorArray | `pA{i,j}` | `pA{1:2,:}` |
+
