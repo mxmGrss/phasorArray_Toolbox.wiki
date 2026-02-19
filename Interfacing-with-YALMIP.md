@@ -5,6 +5,18 @@
 
 The `PhasorArray` class seamlessly integrates with YALMIP by allowing its internal storage (`Phasor3D`) to hold `sdpvar` or `ndsdpvar` objects.
 
+## Quick Recipes: Common Optimization Variables
+
+| Objective | Constructor Selection | Properties of $A(t)$ |
+| :--- | :--- | :--- |
+| **Real Symmetric LMI** | `ndsdpvar(n, n, h, 'symmetric', 'real', true)` | $A(t) = A^\top(t) \in \mathbb{R}$ |
+| **Real General Matrix** | `ndsdpvar(n, m, h, 'full', 'real', true)` | $A(t) \in \mathbb{R}$ |
+| **Complex General Matrix** | `ndsdpvar(n, m, h, 'full', 'real', false)` | $A(t) \in \mathbb{C}$ (independent $A_k$) |
+| **Complex Symmetric** | `ndsdpvar(n, n, h, 'symmetric', 'real', false)` | $A(t) = A^\top(t) \in \mathbb{C}$ |
+
+> [!IMPORTANT]
+> To ensure a matrix is **Positive Definite** ($A(t) > 0$), use the Toeplitz formalism: `Constraints = [A.TB(h) >= eps * eye(...)]`.
+
 ## Construction of Optimization Variables
 
 Use the static method `ndsdpvar` to create the basic building blocks. The class is designed to be **fully compatible** with standard MATLAB/PhasorArray operations, allowing you to build complex ("fancy") optimization structures.
@@ -80,6 +92,11 @@ $A(t)$ is a complex symmetric matrix ($A = A^\top$, but $A \neq A^\text{H}$). Un
 
 #### The "Skew-symmetric" case ($A_k^\top = -A_k$)
 $A(t)$ is complex anti-symmetric, and its diagonal consists of zeros (even if $A_0$ is complex).
+
+#### The "Complex Hermitian" case ($A(t) = A^\text{H}(t)$)
+For $A(t)$ to be Hermitian in the time domain, phasors must satisfy $A_{-k} = A_k^\text{H}$.
+- If using `'real', true`, the constructor enforces $A_{-k} = \text{conj}(A_k)$. In this case, $A(t)$ is Hermitian **if and only if** $A_k$ is symmetric ($A_k = A_k^\top$). This produces a **real symmetric** matrix.
+- If $A(t)$ must be **complex and Hermitian**, the current constructor does not enforce $A_{-k} = A_k^\text{H}$ automatically for independent complex harmonics. You must manually link the negative harmonics or construct the array from a Hermitian DC part and independent positive parts.
 
 ---
 
