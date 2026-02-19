@@ -60,7 +60,7 @@ By default, `ndsdpvar(..., 'real', true)` ensures that the resulting `PhasorArra
 
 The structure of the phasor coefficients ($A_k$) directly determines the properties of the time-domain matrix $A(t)$.
 
-### 1. Real-Valued Signals ($A_{-k} = \text{conj}(A_k)$)
+### 1. Real-Valued Signals ( $A_{-k} = \text{conj}(A_k)$ )
 
 | If $A_k$ are... | Then $A(t)$ is... | Time-Domain Property |
 | :--- | :--- | :--- |
