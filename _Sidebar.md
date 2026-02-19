@@ -4,6 +4,7 @@
 *   **Guides**
     *   [Building PhasorArrays](Building-PhasorArrays)
     *   [Arithmetic & Operations](Arithmetic-Operations)
+    *   [Simulation Guide](Simulation-Guide)
     *   [Diagnostics & Visualization](Diagnostics-Visualization)
 *   [Theory](Theory)
 *   **API Reference**

@@ -20,8 +20,15 @@ It simplifies the manipulation of time-periodic matrices by transforming them in
 
 1.  **[Installation](Installation)**: Get the toolbox set up in minutes.
 2.  **[Getting Started](Getting-Started)**: A "Hello World" tutorial to create your first periodic model.
-3.  **[Theory](Theory)**: Understand the math behind harmonic transfers and truncation.
-4.  **[API Reference](PhasorArray-Class)**: Dive into the classes and functions.
+3.  **[Guides](Arithmetic-Operations)**: Detailed tutorials on [Arithmetic & Operations](Arithmetic-Operations), [Simulation](Simulation-Guide), and [Visualization](Diagnostics-Visualization).
+4.  **[Theory](Theory)**: Understand the math behind harmonic transfers and truncation.
+5.  **[API Reference](PhasorArray-Class)**: Dive into the classes and functions.
+
+## Citing the Toolbox
+
+If you use this software in your research, please cite it using the following metadata:
+
+> **Grosso, M., Riedinger, P., & Daafouz, J. (2025).** *The PhasorArray Toolbox: A Matlab toolbox for harmonic modelling and control of Periodic systems.* Zenodo. [https://doi.org/10.5281/zenodo.17560958](https://doi.org/10.5281/zenodo.17560958)
 
 ---
 *Maintained by the CRAN (Centre de Recherche en Automatique de Nancy).*
