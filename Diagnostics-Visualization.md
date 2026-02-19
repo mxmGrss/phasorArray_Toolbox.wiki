@@ -37,11 +37,11 @@ E_page  = pageEnergy(A);   % 1×(2h+1) vector
 fprintf('Total: %.4f, DC: %.4f, AC: %.4f\n', E_total, E_dc, E_ac);
 ```
 
-### Use cases
+### Use cases & Quantitative Diagnostics
 
-- **Harmonic truncation validation**: compare `ACenergy` before and after `reduce`/`trunc` to quantify information loss
-- **Real-valuedness check**: if `imagEnergy(A) / energy(A) < tol`, the signal is effectively real-valued in time
-- **Spectral decay**: inspect `pageEnergy` to see how fast harmonics decay — important for choosing truncation order
+- **Harmonic truncation validation**: compare `ACenergy` before and after `reduce`/`trunc` to quantify the information loss. A typical threshold for negligible loss is less than 0.1% of the total energy.
+- **Spectral decay**: inspect `pageEnergy` to see how fast harmonics decay. This is critical for choosing an appropriate truncation order $h$ that captures the system dynamics without unnecessary computational overhead.
+- **Real-valuedness check**: if `imagEnergy(A) / energy(A) < 1e-12`, the signal is effectively real-valued in time, allowing the use of `isReal` optimizations.
 
 ### `mreal`, `mimag`, and `mconj`
 

@@ -6,6 +6,7 @@
     *   [Arithmetic & Operations](Arithmetic-Operations)
     *   [Simulation Guide](Simulation-Guide)
     *   [Diagnostics & Visualization](Diagnostics-Visualization)
+    *   [Interfacing with YALMIP](Interfacing-with-YALMIP)
 *   [Theory](Theory)
 *   **API Reference**
     *   [PhasorArray Class](PhasorArray-Class)

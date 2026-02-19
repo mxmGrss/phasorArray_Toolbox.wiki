@@ -2,6 +2,25 @@
 
 The PhasorArray Toolbox provides several solvers for handling **Harmonic Matrix Equations**, which are essential for analysis and control design (Lqr, $H_2$, etc.).
 
+---
+
+## 0. Time-Domain ODE Solvers
+
+The toolbox relies on two distinct solver engines depending on the mathematical object being simulated.
+
+### Matrix-Level Solver (`hmq_sim`)
+The **`hmq_sim`** engine is the custom backbone for direct differential equations handled by `PhasorArray` objects (e.g., $\dot{x}(t) = A(t)x(t) + U(t)$).
+*   **Analytical Jacobian**: Because the system is linear in $x$ with $J(t) = A(t)$, the toolbox provides the Jacobian directly to MATLAB's solvers. This allows **`ode15s`** to solve stiff periodic systems with high precision and speed.
+*   **Fixed-Step Options**: Supports custom implementations of `'RK4'`, `'forward-euler'`, `'backward-euler'`, and `'trapezoidal'`.
+*   **Optimization**: If `isReal` is true, it uses a Sine/Cosine evaluation kernel to avoid complex arithmetic, resulting in significant speedups.
+
+### System-Level Solvers (MATLAB Native)
+`PhasorSS` objects leverage the **MATLAB Control System Toolbox** backends (`ltvss` and `lpvss`).
+*   **Mechanism**: The Fourier representation is converted into optimized Sin/Cos callback functions.
+*   **Advantage**: Ensures high compatibility with standard control tools and leverages MATLAB's robust internal time-varying solvers.
+
+---
+
 ## 1. Stability Analysis (Floquet)
 
 To determine the stability of a periodic system $\dot{x}(t) = A(t)x(t)$, we compute the characteristic exponents (Floquet exponents) of the Harmonic State Matrix.

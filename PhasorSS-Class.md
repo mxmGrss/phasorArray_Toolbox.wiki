@@ -41,11 +41,14 @@ Creates a Periodic State-Space model.
 
 *   **`A, B, C, D`**: System matrices (`PhasorArray`).
 *   **`T`**: System period (active if LTV).
-*   **`p`**: LPV parameter function `p(t,x,u)` (active if LPV).
-*   **`isLPV`**: Boolean flag (`true` if LPV, `false` if LTV).
+*   **`p`**: LPV parameter function `p(t,x,u)` (**Protected**, active if LPV).
+*   **`isLPV`**: Boolean flag (**Protected**, `true` if LPV, `false` if LTV).
 *   **`isReal`**: Boolean flag (`true` if system matrices are real-valued).
 *   **`nx, nu, ny`**: Number of states, inputs, and outputs.
 *   **`isStatic`**: `true` if the system has no states (pure gain).
+
+> [!NOTE]
+> Because properties like `p` and `isLPV` are **protected**, you must use the `setLPV` or `setLTV` methods to configure the system's periodicity.
 
 ---
 
@@ -71,6 +74,11 @@ simulate the system response in the time domain.
     *   For LPV systems, assumes equilibrium at $p=0$.
 *   **`impulse(sys, t)`**: Computes the impulse response.
 *   **`lsim(sys, t, u, [x0])`**: Simulates linear response to arbitrary input history `u` and time `t`.
+
+> [!WARNING]
+> **Argument Order**: The `lsim` method uses the order **`(sys, t, u, x0)`**. 
+> Note that **`t` (Time) comes before `u` (Input)**, which is inverted compared to the standard MATLAB Control System Toolbox.
+
 *   **`lsimplot(...)`**: Plotting wrapper for `lsim`.
 *   **`stepu(sys, t, u_periodic)`**: Step response where the "step" input is actually a **periodic** signal `u` (a `PhasorArray`).
 

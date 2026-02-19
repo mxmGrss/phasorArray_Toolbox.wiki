@@ -4,6 +4,14 @@ The `PhasorArray` class is the core of the toolbox, representing **periodic matr
 
 ---
 
+## 0. Internal Storage (`Phasor3D`)
+
+Periodic matrices are stored internally in the `Phasor3D` property as a 3D array of size `(rows, cols, 2h+1)`.
+*   **Mapping**: Slice `h+1` represents the DC component ($k=0$). Slices $1$ to $h$ represent harmonics $-h$ to $-1$. Slices $h+2$ to $2h+1$ represent harmonics $+1$ to $+h$.
+*   **Constraint**: The third dimension must always be **odd** to maintain symmetry around the DC component.
+
+---
+
 ## 1. Constructors & Initialization
 
 ### General Constructor
@@ -147,7 +155,14 @@ Standard MATLAB operators are overloaded for `PhasorArray`. They perform the cor
 ### Extraction & Assignment
 *   **`extract(A, idx)`**: Extracts specific harmonics.
 *   **`sub(A, i, j)`**: Extracts a submatrix `A(i, j)`.
-*   **`phas(A, k)`**: Extracts the $k$-th harmonic coefficient (can differ from direct indexing).
+
+### Indexing Semantics: `()` vs `{}`
+The class overloads both parenthesis and brace indexing with different logical meanings:
+*   **Parenthesis `A(i, j, k)`**: Accesses the **raw storage slice** $k$. `A(1,1,h+1)` returns the DC coefficient of element (1,1). It returns a double/symbolic value, not a `PhasorArray`.
+*   **Braces `A{i, j, k}`**: Accesses the **harmonic order** $k$ (from $-h$ to $+h$). `A{1,1,0}` returns the DC coefficient. Unlike raw indexing, it handles out-of-bounds harmonics by returning zero.
+*   **Braces `A{i, j}`**: Returns a scalar `PhasorArray` for element $(i,j)$ containing all its stored harmonics.
+
+*   **`phas(A, k)`**: Extracts the $k$-th harmonic coefficient.
 *   **`phasAssign(A, k, val)`**: Assigns a value to the $k$-th harmonic.
 
 ### Flipping & Rotation
