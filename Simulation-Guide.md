@@ -55,10 +55,14 @@ These methods rely on a custom solver engine, **`hmq_sim`**, tailored for period
 
 *   **Solver**: Defaults to `ode15s` (adaptive). It is particularly efficient for stiff systems because `PhasorArray` provides the **Analytical Jacobian** $J(t) = A(t)$ to the solver.
 *   **Fixed Step Solvers**: You can specify fixed-step solvers like `'RK4'`, `'forward-euler'` via the `'solver'` option.
-*   **Real-Value Optimization**:
-    If your matrices are real-valued, ensure `isReal(A)` is true. The solver will switch to a **Sin/Cos evaluation** kernel internally, avoiding complex arithmetic and speeding up simulation by ~2x-10x.
+#### Real-Value Optimization
+
+If your matrices are real-valued, ensure the **`isreal`** property is set to `true`. This triggers a high-performance **real-valued kernel** internally.
+- **Mechanism**: The solver switches from complex exponential evaluation to a **Sine/Cosine evaluation** kernel (`SinCosForm`).
+- **Performance**: Avoiding complex arithmetic can speed up the simulation by **5x to 10x** for large systems, as it drastically reduces the number of operations per integration step.
+- **Example**:
     ```matlab
-    A = PhasorArray(..., 'isReal', true); % Critical for performance!
+    A = PhasorArray(..., 'isreal', true); % Critical for performance!
     ```
 
 ---

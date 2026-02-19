@@ -15,7 +15,7 @@ The `PhasorArray` class seamlessly integrates with YALMIP by allowing its intern
 | **Complex Symmetric** | `PhasorArray.ndsdpvar(n, n, h, 'PhasorType', 'symmetric', 'real', false)` | $A(t) = A^\top(t) \in \mathbb{C}$ |
 
 > [!IMPORTANT]
-> To ensure a matrix is **Positive Definite** ($A(t) > 0$), use the Toeplitz formalism: `Constraints = [A.TB(h) >= eps * eye(...)]`.
+> To ensure a matrix is **Positive Definite** ($A(t) > 0$), use the Toeplitz formalism: `Constraints = [A.T_tb(h) >= eps * eye(...)]`.
 
 ## Construction of Optimization Variables
 
@@ -101,6 +101,7 @@ $A(t)$ is complex anti-symmetric, and its diagonal consists of zeros (even if $A
 #### The "Complex Hermitian" case ($A(t) = A^\text{H}(t)$)
 For $A(t)$ to be Hermitian in the time domain, phasors must satisfy $A_{-k} = A_k^\text{H}$.
 - If using `'real', true`, $A(t)$ is Hermitian **if and only if** $A_k$ is symmetric ($A_k = A_k^\top$). This produces a **real symmetric** periodic matrix.
+- In this case, `A.isreal` is **`true`**, as the toolbox property specifically denotes the reality of the **time-domain signal** $A(t)$ (guaranteed by the conjugate symmetry $A_{-k} = \text{conj}(A_k)$).
 - For a **complex Hermitian** $A(t)$, you must manually link the harmonics. A common workaround is to construct it from positive harmonics:
 
 ```matlab
@@ -167,6 +168,14 @@ Since skew-symmetry is linear, the structure is preserved by the sum:
 
 Once a solver has successfully finished (`optimize(Constraints, Objective)`), you need to extract the numerical values from the `PhasorArray` of `sdpvar`.
 
+## Limitations: Non-Linear Operations
+
+> [!WARNING]
+> **YALMIP Restriction:**
+> Operations that involve time-domain transformations or non-linear mapping (such as `inv`, `det`, `mpower` with non-integer exponents, or `logm`) are **not supported** on `PhasorArray` objects containing `sdpvar`. 
+> - These operations typically require an IFFT/FFT cycle which YALMIP variables cannot pass through.
+> - **Workaround:** For matrix inversion in LMIs, use the **Schur Complement** or the **KYP Lemma** to linearize the problem.
+
 ### 1. Shorthand: `sdpval`
 The most direct way to get a numerical `PhasorArray` back:
 ```matlab
@@ -204,9 +213,9 @@ H_stab = P.d(T) + A' * P + P * A;
 
 % 2. Apply Toeplitz Block (TB) formalism for exact harmonic constraints
 % The resulting matrix size is n(2h+1) x n(2h+1)
-sz_TB = size(H_stab.TB(h), 1);
-Constraints = [H_stab.TB(h) <= -1e-6 * eye(sz_TB)];
-Constraints = [Constraints, P.TB(h) >= 1e-6 * eye(sz_TB)];
+sz_TB = size(H_stab.T_tb(h), 1);
+Constraints = [H_stab.T_tb(h) <= -1e-6 * eye(sz_TB)];
+Constraints = [Constraints, P.T_tb(h) >= 1e-6 * eye(sz_TB)];
 ```
 
 ## Useful Indexing Semantics
@@ -217,7 +226,7 @@ Constraints = [Constraints, P.TB(h) >= 1e-6 * eye(sz_TB)];
 
 > [!WARNING]
 > **Scaling with Harmonic Order $h$:**
-> The `TB` operator transforms a periodic operation into a static matrix inequality of size $n(2h+1) \times n(2h+1)$. 
+> The `T_tb` operator transforms a periodic operation into a static matrix inequality of size $n(2h+1) \times n(2h+1)$. 
 > - **Memory:** Toeplitz constructions scale as $O(h^2)$.
 > - **Solver Complexity:** Standard SDP solvers (MOSEK, SeDuMi) typically scale cubically with the size of the constraint. 
-> - **Recommendation:** For very high $h$ (> 100), consider using frequency-domain discretization or localized constraints if the LMI becomes computationally prohibitive.
+> - **Recommendation:** For very high $h$ (> 100), consider using frequency-domain discretization or localized constraints to maintain performance.

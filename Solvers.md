@@ -12,7 +12,7 @@ The toolbox relies on two distinct solver engines depending on the mathematical 
 The **`hmq_sim`** engine is the custom backbone for direct differential equations handled by `PhasorArray` objects (e.g., $\dot{x}(t) = A(t)x(t) + U(t)$).
 *   **Analytical Jacobian**: Because the system is linear in $x$ with $J(t) = A(t)$, the toolbox provides the Jacobian directly to MATLAB's solvers. This allows **`ode15s`** to solve stiff periodic systems with high precision and speed.
 *   **Fixed-Step Options**: Supports custom implementations of `'RK4'`, `'forward-euler'`, `'backward-euler'`, and `'trapezoidal'`.
-*   **Optimization**: If `isReal` is true, it uses a Sine/Cosine evaluation kernel to avoid complex arithmetic, resulting in significant speedups.
+*   **Optimization**: If **`isreal`** is true, it uses a Sine/Cosine evaluation kernel to avoid complex arithmetic, resulting in significant speedups (5x-10x).
 
 ### System-Level Solvers (MATLAB Native)
 `PhasorSS` objects leverage the **MATLAB Control System Toolbox** backends (`ltvss` and `lpvss`).
@@ -107,20 +107,22 @@ $$ (\mathcal{A} - \mathcal{N})^* \mathcal{P} + \mathcal{P} (\mathcal{A} - \mathc
 ```matlab
 % 1. Define variables
 h = 10; % Harmonic order
-P = PhasorArray.ndsdpvar(nx, nx, h, "PhasorType", 'symmetric', "real", true);
+P = PhasorArray.ndsdpvar(nx, nx, h, "PhasorType", 'symmetric', "isreal", true);
 
 % 2. Build the LMI
-% Compute terms: P*(A-N) + (A-N)'*P
-% Note: The toolbox handles the Toeplitz algebra automatically
-LMI = [ P.T_tb(h) >= 0, ...
-        (A' * P + P * A).T_tb(h) - P.T_tb(h) * N_tb(nx,h,1) + N_tb(nx,h,1) * P.T_tb(h) <= -eye(...) ];
+% Symbolic derivative in the harmonic domain: sum( jk*omega * Pk * exp(jk*theta) )
+H_stab = P.d(T) + A' * P + P * A;
+
+% Apply Toeplitz Block (TB) formalism
+LMI = [ P.T_tb(h) >= 1e-6*eye(size(P.T_tb(h),1)), ...
+        H_stab.T_tb(h) <= -1e-6*eye(size(H_stab.T_tb(h),1)) ];
 
 % 3. Solve
-optimize(LMI);
+optimize(LMI, [], sdpsettings('solver', 'mosek'));
 
 % 4. Analyze result
-P_val = sdpval(P);
-plot(P_val); % Visualize the periodic Lyapunov matrix
+P_val = sdpval(P); 
+plot(P_val, T); % Visualize the periodic Lyapunov matrix over one period
 ```
 
 ## References

@@ -41,7 +41,7 @@ fprintf('Total: %.4f, DC: %.4f, AC: %.4f\n', E_total, E_dc, E_ac);
 
 - **Harmonic truncation validation**: compare `ACenergy` before and after `reduce`/`trunc` to quantify the information loss. A typical threshold for negligible loss is less than 0.1% of the total energy.
 - **Spectral decay**: inspect `pageEnergy` to see how fast harmonics decay. This is critical for choosing an appropriate truncation order $h$ that captures the system dynamics without unnecessary computational overhead.
-- **Real-valuedness check**: if `imagEnergy(A) / energy(A) < 1e-12`, the signal is effectively real-valued in time, allowing the use of `isReal` optimizations.
+- **Real-valuedness check**: if `imagEnergy(A) / energy(A) < 1e-12`, the signal is effectively real-valued in time, allowing the use of **`isreal`** optimizations.
 
 ### `mreal`, `mimag`, and `mconj`
 
@@ -160,7 +160,7 @@ stem3(A);
 
 ### `barsurf(A)` — 3D bar surface plot
 
-A surface plot of $|A_{ij,k}|$ where the axes are (row index or column index) × (harmonic order), and the height is the magnitude.
+A surface plot of $|A_{ij,k}|$ where the axes are (row index or column index) × (harmonic order), and the height is the magnitude. This is often the **most compelling visualization** to see the "shape" of a periodic matrix and the distribution of energy across harmonics.
 
 ```matlab
 barsurf(A);

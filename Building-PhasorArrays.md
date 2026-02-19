@@ -124,7 +124,7 @@ R3 = PhasorArray.random(3, 3, 5, "time_structure", "hermitian");
 % Hermitian A(t)=A(t)^H
 ```
 
-Available `"time_structure"` options: `'real'` (default), `'symetric'`, `'antisymetric'`, `'sdp'`, `'hurwitz'`, `'hermitian'`, `'cmplx'`, `'retroHermitian'`.
+Available `"time_structure"` options: `'real'` (default), `'symmetric'`, `'antisymmetric'`, `'sdp'`, `'hurwitz'`, `'hermitian'`, `'cmplx'`, `'retroHermitian'`.
 
 ### 3.3 Random with prescribed poles
 
@@ -380,6 +380,9 @@ pA{:, :, 0}         % → 3x3 matrix of DC coefficients
 pA{:, :, 0:2}       % → 3x3x3 array of harmonics 0, +1, +2
 pA{:, :, :}         % → the full PhasorArray (equivalent to pA)
 pA{1, 1, 100}       % → 0 (harmonic 100 is absent when h < 100)
+
+> [!TIP]
+> **Dynamic Resurrection:** Requesting `pA{i, j, k}` for a $k > h$ always returns 0 safely. However, *assigning* to `pA{i, j, k}` for $k > h$ (e.g., `pA{1, 1, 10} = val`) will **dynamically increase** the harmonic order of the entire `PhasorArray` to accommodate the new frequency, zero-padding all other elements. This behaviors mirrors MATLAB's dynamic array resizing and is very powerful for iterative building.
 ```
 
 ### 9.3 Brace assignment `{} =`

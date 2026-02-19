@@ -81,6 +81,9 @@ Ainv = A^(-1);
 > [!IMPORTANT]
 > Unlike `*`, the inverse is **not** computed purely in the harmonic domain. The FFT/IFFT round-trip introduces a truncation that depends on the number of samples used. The function `PhasorInv` handles this, with options for controlling precision (`'nT'`, `'m'`, `'autoTrunc'`).
 
+> [!WARNING]
+> **YALMIP Limitation:** `inv(A)` is **not supported** when `A` contains `sdpvar` variables, as it requires a time-domain pass. See [Interfacing with YALMIP](Interfacing-with-YALMIP#limitations-non-linear-operations) for details and workarounds (Schur Complement).
+
 > [!NOTE]
 > The theoretical inverse of a periodic matrix with $h$ harmonics has **infinitely many** harmonics in general. The toolbox automatically reduces the result to keep only significant coefficients.
 
@@ -126,6 +129,7 @@ Ah = A';     % 2×3, h=5 — note the harmonic reversal
 
 > [!NOTE]  
 > The Hermitian `'` is the adjoint with respect to the $L^2$ inner product over one period. For real-valued signals (`isreal(A) == true`), `A' == A.'`.
+> See [Complex Hermitian Recipe](Interfacing-with-YALMIP#the-complex-hermitian-case-at--aht) for mirroring optimization variables.
 
 ---
 
@@ -136,6 +140,9 @@ Ah = A';     % 2×3, h=5 — note the harmonic reversal
 - Computed pointwise: IFFT → `det` at each sample → FFT (same mechanism as `inv`)
 - Returns a **scalar PhasorArray**
 - The result has infinitely many harmonics in general; auto-truncated
+
+> [!WARNING]
+> **YALMIP Limitation:** `det(A)` is **not supported** for `sdpvar` variables due to the time-domain pass required.
 
 ```matlab
 A = PhasorArray.random(3, 3, 5);
