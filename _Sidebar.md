@@ -13,3 +13,7 @@
     *   [PhasorSS Class](PhasorSS-Class)
     *   [Solvers](Solvers)
 *   [Examples](Examples)
+*   **Templates**
+    *   [Optimal Control](Templates-Optimal-Control)
+    *   [Robust Control](Templates-Robust-Control)
+    *   [Periodic Observers](Templates-Periodic-Observer)
