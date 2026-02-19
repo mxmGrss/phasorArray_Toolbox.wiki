@@ -60,6 +60,11 @@ where $E_k$ is the shift matrix with ones on the $k$-th diagonal.
 > [!IMPORTANT]
 > The two formalisms are **equivalent up to a permutation**: they represent the same operator but order the basis differently. They are **not mixable** within the same computation — always stay consistent with either `_tb` or `_bt`.
 
+#### Comparison: TB vs BT Ordering
+Visually, the difference lies in the grouping: `T_tb` groups by matrix elements (showing the blocked Toeplitz structure), while `T_bt` groups by harmonics (showing blocks of matrices).
+
+![Comparison TB vs BT](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/toeplitz_tb_vs_bt.svg?raw=true)
+
 ### Usage
 
 ```matlab
