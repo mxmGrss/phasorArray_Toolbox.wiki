@@ -7,11 +7,13 @@ This page explains what each arithmetic operation **actually does** to the harmo
 ## 1. Addition & Subtraction: `+`, `-`
 
 ### Time domain
-$$C(t) = A(t) \pm B(t)$$
+
+$$ C(t) = A(t) \pm B(t) $$
 
 ### Harmonic domain
 Slice-by-slice addition of the phasor coefficients:
-$$C_k = A_k \pm B_k, \quad \forall k \in \{-h, \ldots, h\}$$
+
+$$ C_k = A_k \pm B_k, \quad \forall k \in \{-h, \ldots, h\} $$
 
 If `A` and `B` have different harmonic orders, `PhasorUnif` **zero-pads** the smaller one automatically.
 
@@ -234,7 +236,8 @@ $$C(t) = \int A(t)\, dt \quad \text{(zero-mean primitive)}$$
 
 ### Harmonic domain
 Division by $jk\omega$, **with DC forced to zero**:
-$$C_k = \begin{cases} \dfrac{A_k}{jk\omega} & k \neq 0 \\[6pt] 0 & k = 0 \end{cases}$$
+
+$$C_k = \begin{cases} \dfrac{A_k}{jk\omega} & k \neq 0 \\ 0 & k = 0 \end{cases}$$
 
 The DC component is explicitly set to zero because integrating a constant produces a linearly growing term ($A_0 \cdot t$), which is **not periodic** and therefore not representable as a `PhasorArray`. The result is the unique **zero-mean** periodic primitive.
 
