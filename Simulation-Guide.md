@@ -79,44 +79,55 @@ The toolbox handles two main categories of systems within `PhasorSS`. The distin
 1.  **LTP (Linear Time-Periodic) / LTV**: The system matrices depend explicitly on time $t$ with a fixed period $T$.
     *   **Equation**: $A(t) = \sum A_k e^{j k \frac{2\pi}{T} t}$.
     *   **Backend**: Converted to MATLAB's `ltvss` object.
-    *   **Setup**: Defined by setting the `T` property of the `PhasorSS` object.
+    *   **Setup**: Defined by setting the `T` property during construction or via the `setLTV` method.
     *   **Simulation**: `lsim` uses the internal $T$ to evaluate matrices at simulation time $t$.
 
     ```matlab
-    sys = PhasorSS(A, B, C, D, T); % T determines the fundamental frequency
-    lsim(sys, u, t); % Normal simulation
+    % Option 1: Set T in constructor
+    sys = PhasorSS(A, B, C, D, T); 
+    
+    % Option 2: Use setLTV method
+    % sys = sys.setLTV(T);
+
+    lsim(sys, t, u); % Note: Time first
     ```
 
 2.  **LPP (Linear Parameter-Periodic) / LPV**: The system matrices depend periodically on a scheduling parameter $p$.
     *   **Equation**: $A(p) = \sum A_k e^{j k p}$.
     *   **Concept**: Instead of time, the periodicity is driven by a parameter number $p$ (e.g., rotor position $\theta$).
     *   **Backend**: Converted to MATLAB's `lpvss` object.
-    *   **Flexibility**: The parameter $p$ can be:
-        *   Time-dependent: $p = p(t)$ (e.g., constant speed rotation, $p(t) = \omega t$).
-        *   State-dependent: $p = x_i(t)$ (e.g., the phase angle is a state of the system).
-    *   **Simulation**: You must provide the trajectory of $p$ (and its derivative if needed) to the solver.
+    *   **Setup**: You must define the parameter function using the `setLPV` method (since `p` is a protected property):
+        *   **Function Handle**: `sys = sys.setLPV(@(t,x,u) p_val)`. Defines an arbitrary parameter trajectory.
+        *   **State Index**: `sys = sys.setLPV(k)` (integer). Shorthand for `p = @(t,x,u) x(k)`, meaning the parameter is the $k$-th state variable (e.g., phase angle).
+    *   **Simulation**: Call `lsim(sys, t, u, x0)`. It automatically evaluates the parameter using the internal definition.
 
     ```matlab
     % A(theta) where theta is the parameter
     sys = PhasorSS(A, B, C, D); 
-    sys.isLPV = true; 
     
-    % Simulation requires mapping time t to parameter p
-    % Example: p is the rotor angle, evolving with time
-    p_traj = 100 * pi * t; % Constant speed
-    lsim(sys, u, t, x0, p_traj); 
+    % Example 1: Parameter is the 1st state (e.g. rotor angle)
+    sys = sys.setLPV(1); 
+
+    % Example 2: Parameter is an external function of time
+    % sys = sys.setLPV(@(t,x,u) 100 * pi * t);
+
+    % Run simulation (Note: Argument order is t, u)
+    lsim(sys, t, u, x0); 
     ```
 
 ### Methods
 
-These methods mirror the standard MATLAB Control System Toolbox syntax:
+These methods mirror the standard MATLAB Control System Toolbox syntax, **with one important exception for `lsim`**:
 *   **`step(sys)`**: Step response.
 *   **`impulse(sys)`**: Impulse response.
-*   **`lsim(sys, u, t)`**: Response to arbitrary input signal $u(t)$.
+*   **`lsim(sys, t, u)`**: Response to arbitrary input signal $u(t)$.
 *   **`initial(sys, x0)`**: Initial condition response.
 
-> [!NOTE]
-> `lsim` here takes an input signal $u(t)$ of size $[N_u \times 1]$, which is then mapped to the state derivative via $B(t)$. This is different from `PhasorArray.lsim`.
+> [!WARNING]
+> **Argument Order**: The `PhasorSS.lsim` method expects arguments in the order `(t, u)` (Time first, then Input).
+> This is **inverted** compared to the standard MATLAB `lsim(sys, u, t)`. 
+>
+> `lsim` here takes an input signal $u(t)$ of size $[N_u \times 1]$, which is then mapped to the state derivative via $B(t)$.
 
 ### Backend & Optimization
 `PhasorSS` **does not** use `hmq_sim`. Instead, it converts the phasor model into a native MATLAB Time-Varying system (`ltvss` or `lpvss`) and uses MATLAB's built-in solvers.
