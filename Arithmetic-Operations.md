@@ -1,0 +1,252 @@
+# Arithmetic & Operations
+
+This page explains what each arithmetic operation **actually does** to the harmonic coefficients of `PhasorArray` objects. Understanding these semantics is essential: some operations (like `*`) involve harmonic convolution and **increase** the number of harmonics, while others (like `inv`) go through the time domain.
+
+---
+
+## 1. Addition & Subtraction: `+`, `-`
+
+### Time domain
+$$C(t) = A(t) \pm B(t)$$
+
+### Harmonic domain
+Slice-by-slice addition of the phasor coefficients:
+$$C_k = A_k \pm B_k, \quad \forall k \in \{-h, \ldots, h\}$$
+
+If `A` and `B` have different harmonic orders, `PhasorUnif` **zero-pads** the smaller one automatically.
+
+```matlab
+A = PhasorArray.random(2, 2, 3);   % h=3
+B = PhasorArray.random(2, 2, 5);   % h=5
+C = A + B;                          % h=5 (A is zero-padded to h=5)
+```
+
+> [!NOTE]
+> This is the only operation that preserves the harmonic order exactly (modulo padding).
+
+---
+
+## 2. Matrix Multiplication: `*` (mtimes)
+
+### Time domain
+$$C(t) = A(t) \, B(t)$$
+
+### Harmonic domain
+**Cauchy product** (discrete convolution) of the phasor sequences:
+$$C_k = \sum_{\ell} A_{k-\ell} \, B_\ell$$
+
+This is why multiplication is the central operation: a simple pointwise product in the time domain becomes an infinite convolution in the harmonic domain.
+
+```matlab
+A = PhasorArray.random(2, 3, 3);   % 2×3, h=3
+B = PhasorArray.random(3, 2, 5);   % 3×2, h=5
+C = A * B;                          % 2×2, h=8 (harmonic order grows!)
+```
+
+> [!WARNING]
+> **Harmonic growth:** if $A$ has $h_A$ harmonics and $B$ has $h_B$, then $C = A \cdot B$ has up to $h_A + h_B$ harmonics. Repeated multiplications cause harmonic order to grow rapidly.
+
+Internally, `mtimes` delegates to `PhasorArrayTimes`, which computes the convolution along the third dimension.
+
+---
+
+## 3. Element-wise Multiplication: `.*` (times)
+
+Same Cauchy product as `*`, but applied **element-by-element** instead of matrix-wise. Same harmonic growth rule.
+
+```matlab
+C = A .* B;   % element-wise, h_C = h_A + h_B
+```
+
+---
+
+## 4. Inverse: `inv`
+
+### Time domain
+$$C(t) = A(t)^{-1}$$
+
+### Computation
+The inverse is computed **pointwise in the time domain** via a three-step process:
+
+1. **IFFT**: convert $A$ phasors → $A(t_k)$ at many time samples
+2. **Pointwise inversion**: compute $A(t_k)^{-1}$ at each sample (via `pageinv`)
+3. **FFT**: convert $A^{-1}(t_k)$ back to phasors
+
+```matlab
+Ainv = inv(A);
+% or equivalently:
+Ainv = A^(-1);
+```
+
+> [!IMPORTANT]
+> Unlike `*`, the inverse is **not** computed purely in the harmonic domain. The FFT/IFFT round-trip introduces a truncation that depends on the number of samples used. The function `PhasorInv` handles this, with options for controlling precision (`'nT'`, `'m'`, `'autoTrunc'`).
+
+> [!NOTE]
+> The theoretical inverse of a periodic matrix with $h$ harmonics has **infinitely many** harmonics in general. The toolbox automatically reduces the result to keep only significant coefficients.
+
+---
+
+## 5. Matrix Division: `/`, `\`
+
+### Right division `A / B`
+Equivalent to $A(t) \cdot B(t)^{-1}$:
+
+```matlab
+C = A / B;    % computes PhasorInv(B), then PhasorArrayTimes(A, Binv)
+```
+
+### Left division `A \ B`
+Equivalent to $A(t)^{-1} \cdot B(t)$:
+
+```matlab
+C = A \ B;    % computes PhasorInv(A), then PhasorArrayTimes(Ainv, B)
+```
+
+### Element-wise division `./`, `.\`
+Inverts each scalar element individually, then multiplies element-wise.
+
+---
+
+## 6. Transpose & Hermitian: `.'`, `'`
+
+### Transpose `A.'`
+- **Time domain**: $C(t) = A(t)^T$
+- **Harmonic domain**: transpose each slice $C_k = A_k^T$
+
+### Hermitian (conjugate transpose) `A'`
+- **Time domain**: $C(t) = A(t)^H = \overline{A(t)}^T$
+- **Harmonic domain**: conjugate transpose **with harmonic reversal**:
+$$C_k = \overline{A_{-k}}^T$$
+
+```matlab
+A = PhasorArray.random(3, 2, 5);
+At = A.';    % 2×3, h=5
+Ah = A';     % 2×3, h=5 — note the harmonic reversal
+```
+
+> [!NOTE]  
+> The Hermitian `'` is the adjoint with respect to the $L^2$ inner product over one period. For real-valued signals (`isreal(A) == true`), `A' == A.'`.
+
+---
+
+## 7. Determinant & Trace: `det`, `trace`
+
+### Determinant `det(A)`
+- **Time domain**: $c(t) = \det(A(t))$
+- Computed pointwise: IFFT → `det` at each sample → FFT
+- Returns a **scalar PhasorArray**
+
+### Trace `trace(A)`
+- **Time domain**: $c(t) = \mathrm{tr}(A(t)) = \sum_i A_{ii}(t)$
+- **Harmonic domain**: $c_k = \sum_i (A_{ii})_k$ (sum of diagonal phasors)
+- Computed purely in the harmonic domain (no FFT needed)
+
+```matlab
+A = PhasorArray.random(3, 3, 5);
+d = det(A);    % scalar PhasorArray
+t = trace(A);  % scalar PhasorArray
+```
+
+---
+
+## 8. Derivative: `d(A, T)`
+
+### Time domain
+$$C(t) = \frac{dA}{dt}(t)$$
+
+### Harmonic domain
+Multiplication by $jk\omega$:
+$$C_k = jk\omega \, A_k$$
+
+where $\omega = 2\pi/T$.
+
+```matlab
+A = PhasorArray.random(3, 3, 5);
+dA = d(A, 2*pi);    % derivative with period T = 2π
+```
+
+> [!NOTE]
+> The derivative **preserves the harmonic order** $h$. The DC component ($k=0$) is always mapped to zero: a constant has zero derivative.
+
+---
+
+## 9. Anti-derivative (Integral): `antiD(A, T)`
+
+### Time domain
+$$C(t) = \int A(t)\, dt \quad \text{(zero-mean primitive)}$$
+
+### Harmonic domain
+Division by $jk\omega$, **with DC forced to zero**:
+$$C_k = \begin{cases} \dfrac{A_k}{jk\omega} & k \neq 0 \\[6pt] 0 & k = 0 \end{cases}$$
+
+The DC component is explicitly set to zero because integrating a constant produces a linearly growing term ($A_0 \cdot t$), which is **not periodic** and therefore not representable as a `PhasorArray`. The result is the unique **zero-mean** periodic primitive.
+
+```matlab
+A = PhasorArray.random(3, 3, 5);
+intA = antiD(A, 2*pi);
+% intA has DC = 0 regardless of A's DC content
+```
+
+---
+
+## 10. Matrix Power: `^` (mpower)
+
+### Time domain
+$$C(t) = A(t)^m = \underbrace{A(t) \cdot A(t) \cdots A(t)}_{m \text{ times}}$$
+
+### Harmonic domain
+Repeated Cauchy product (for integer $m > 0$):
+
+```matlab
+A2 = A^2;    % = A * A, h_C = 2*h_A
+A3 = A^3;    % = A * A * A, h_C = 3*h_A
+Ainv2 = A^(-2);  % = inv(A) * inv(A)
+```
+
+For **non-integer** exponents, the computation goes through the time domain via `PhasorPow`:
+1. IFFT → evaluate $A(t_k)$
+2. Compute $A(t_k)^m$ pointwise (matrix power)
+3. FFT → reconstruct phasors
+
+---
+
+## 11. Element-wise Power: `.^` (power)
+
+Applies `^` to each individual matrix element $A_{ij}(t)$ separately:
+
+```matlab
+A2 = A.^2;    % squares each element's time-domain signal
+```
+
+Internally, this iterates over `{i,j}` and calls `A{i,j}^m` (scalar mpower) for each.
+
+---
+
+## 12. Kronecker Operations: `kron`, `oplus`
+
+### `kron(A, B)` — Kronecker product
+$$C(t) = A(t) \otimes B(t)$$
+
+### `oplus(A, B)` — Kronecker sum
+$$C(t) = A(t) \otimes I + I \otimes B(t)$$
+
+Also available: `troplus` ($A^T \oplus B$), `ctroplus` ($A^H \oplus B$).
+
+---
+
+## Quick Reference
+
+| Operation | Time domain | Harmonic domain | Harmonic growth |
+|:---|:---|:---|:---:|
+| `A + B` | $A(t) + B(t)$ | $C_k = A_k + B_k$ | $\max(h_A, h_B)$ |
+| `A * B` | $A(t) B(t)$ | $C_k = \sum_\ell A_{k-\ell} B_\ell$ | $h_A + h_B$ |
+| `A .* B` | $A_{ij}(t) B_{ij}(t)$ | element-wise convolution | $h_A + h_B$ |
+| `inv(A)` | $A(t)^{-1}$ | IFFT → invert → FFT | $\infty$ (truncated) |
+| `A.'` | $A(t)^T$ | $C_k = A_k^T$ | $h_A$ |
+| `A'` | $A(t)^H$ | $C_k = \overline{A_{-k}}^T$ | $h_A$ |
+| `det(A)` | $\det(A(t))$ | IFFT → det → FFT | $\infty$ (truncated) |
+| `trace(A)` | $\mathrm{tr}(A(t))$ | $c_k = \sum_i (A_{ii})_k$ | $h_A$ |
+| `d(A,T)` | $\dot{A}(t)$ | $C_k = jk\omega A_k$ | $h_A$ |
+| `antiD(A,T)` | $\int A(t)\,dt$ | $C_k = A_k/(jk\omega)$, DC → 0 | $h_A$ |
+| `A^m` | $A(t)^m$ | repeated convolution | $m \cdot h_A$ |
+| `A.^m` | $A_{ij}(t)^m$ | element-wise via time domain | depends |

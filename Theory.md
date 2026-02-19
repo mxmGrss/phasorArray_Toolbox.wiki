@@ -43,6 +43,48 @@ $$
 \end{bmatrix}
 $$
 
+### Two equivalent formalisms: `_tb` vs `_bt`
+
+The toolbox provides two ways to organize this operator as a finite-dimensional matrix, depending on how the Kronecker product is structured:
+
+| Formalism | Suffix | Structure | Function |
+|:---|:---:|:---|:---|
+| **Toeplitz Block** | `_tb` | $\mathcal{T}_{tb}(A) = \sum_k E_k \otimes A_k$ | `A.T_tb(h)` |
+| **Block Toeplitz** | `_bt` | $\mathcal{T}_{bt}(A) = \sum_k A_k \otimes E_k$ | `A.T_bt(h)` |
+
+where $E_k$ is the shift matrix with ones on the $k$-th diagonal.
+
+> [!IMPORTANT]
+> The two formalisms are **equivalent up to a permutation**: they represent the same operator but order the basis differently. They are **not mixable** within the same computation — always stay consistent with either `_tb` or `_bt`.
+
+### Usage
+
+```matlab
+A = PhasorArray.random(3, 3, 5);
+
+% Truncated Toeplitz matrix (Toeplitz Block formalism)
+T_A = A.T_tb(10);    % size: (2*10+1)*3 × (2*10+1)*3 = 63×63
+
+% Block Toeplitz formalism  
+B_A = A.T_bt(10);    % same size, different ordering
+
+% Round-trip: PhasorArray → T_tb → fromTBMatrix → PhasorArray
+A_reconstructed = PhasorArray.fromTBMatrix(T_A, 3, 'n1');
+% A_reconstructed ≈ A (up to truncation at h=10)
+```
+
+> [!NOTE]
+> The legacy names `TB()` and `BT()` still work internally but are **deprecated**. Use `T_tb()` and `T_bt()` in new code.
+
+### Sparse versions
+
+For large-scale problems, use the sparse constructors:
+
+```matlab
+T_A_sparse = A.spTB(10);    % sparse Toeplitz Block
+B_A_sparse = A.spBT(10);    % sparse Block Toeplitz
+```
+
 ---
 
 ## 3. Harmonic State-Space Modeling
@@ -61,6 +103,64 @@ $$ \dot{X} = (\mathcal{A} - \mathcal{N})X + \mathcal{B}U $$
 
 This algebraic form allows the use of powerful LTI control techniques (Eigenvalue analysis, LMI, $H_\infty$) on periodic systems.
 
+### Operator functions: $\mathcal{N}$ and $\mathcal{S}$
+
+The toolbox provides the finite-dimensional truncations of the key operators:
+
+#### Differentiation operator $\mathcal{N}$
+
+| Function | Formalism | Formula |
+|:---|:---:|:---|
+| `N_tb(n, h, T)` | TB | $I_n \otimes \mathrm{diag}(jk\omega)_{k=-h}^{h}$ |
+| `N_bt(n, h, T)` | BT | $\mathrm{diag}(jk\omega)_{k=-h}^{h} \otimes I_n$ |
+
+```matlab
+% Differentiation matrix for a 3-state system, h=10, period T=2π
+N = N_tb(3, 10, 2*pi);   % size 63×63
+
+% Or specify omega directly (don't provide T and omega simultaneously)
+N = N_tb(3, 10, "omega", 2*pi);
+```
+
+#### Phase-shift operator $\mathcal{S}(\phi)$
+
+| Function | Formalism | Formula |
+|:---|:---:|:---|
+| `S_tb(h, φ, n)` | TB | $I_n \otimes \mathrm{diag}(e^{jk\phi})_{k=-h}^{h}$ |
+| `S_bt(h, φ, n)` | BT | $\mathrm{diag}(e^{jk\phi}) \cdot I_n$ (block diagonal) |
+
+```matlab
+% Phase-shift matrix for h=10, φ=2π/3, state dimension 3
+S = S_tb(10, 2*pi/3, 3);
+```
+
+### Eigenvalue analysis
+
+The **poles** of the LTP system are the eigenvalues of the Harmonic State Matrix $\mathcal{A} - \mathcal{N}$:
+
+```matlab
+A = PhasorArray.random(3, 3, 5);
+T = 2*pi;
+
+% Eigenvalues via the truncated operator (h=20)
+E = eig(A.T_tb(20) - N_tb(3, 20, T));
+
+% Or use the dedicated function:
+E = HmqNEig(A, 20, T);
+```
+
+### Fourier vector representations
+
+For working with vectorized signals in the Toeplitz formalism:
+
+```matlab
+% Fourier vector compatible with T_tb
+fv = A.F_tb(10);
+
+% Reconstruct from Fourier vector
+A_back = PhasorArray.fromF_tb(fv, 3);
+```
+
 ---
 
 ## 4. Exact Reconstruction
@@ -70,3 +170,4 @@ A key contribution of the toolbox theoretical foundation is the exact inverse fo
 $$ x(t) = \sum_{k=-\infty}^{+\infty} X_k(t) e^{j k \omega t} + \frac{T}{2} \dot{X}_0(t) $$
 
 The toolbox handles these transformations transparently, ensuring numerical consistency.
+

@@ -1,0 +1,211 @@
+# Diagnostics & Visualization
+
+This page covers tools for **inspecting**, **analyzing**, and **visualizing** `PhasorArray` objects — from energy decomposition to harmonic stem plots.
+
+---
+
+## 1. Energy Analysis
+
+Energy metrics quantify the "size" of a periodic matrix in terms of its Fourier coefficients. All energy functions return scalar values (or matrices for `pageEnergy`).
+
+### Parseval energy (Frobenius)
+
+The total energy is defined via Parseval's theorem:
+$$E = \sum_{k=-h}^{h} \|A_k\|_F^2$$
+
+| Method | Returns |
+|:---|:---|
+| `energy(A)` | Total energy $\sum_k \|A_k\|_F^2$ |
+| `DCenergy(A)` | DC energy $\|A_0\|_F^2$ |
+| `ACenergy(A)` | AC energy $\sum_{k \neq 0} \|A_k\|_F^2$ |
+| `realEnergy(A)` | Energy of $\mathrm{Re}(A(t))$ — see [mreal/mimag distinction](#mreal-mimag-and-mconj) below |
+| `imagEnergy(A)` | Energy of $\mathrm{Im}(A(t))$ — see [mreal/mimag distinction](#mreal-mimag-and-mconj) below |
+| `pageEnergy(A)` | Per-harmonic energy: a vector $[\|A_{-h}\|_F^2, \ldots, \|A_h\|_F^2]$ |
+
+> [!WARNING]
+> `realEnergy` and `imagEnergy` compute the energy of the **time-domain** real/imaginary parts $\mathrm{Re}(A(t))$ and $\mathrm{Im}(A(t))$, **not** the real/imaginary parts of individual phasor coefficients $A_k$. This distinction matters when $A(t)$ is complex-valued.
+
+```matlab
+A = PhasorArray.random(3, 3, 5);
+
+E_total = energy(A);
+E_dc    = DCenergy(A);
+E_ac    = ACenergy(A);
+E_page  = pageEnergy(A);   % 1×(2h+1) vector
+
+% Verify Parseval: E_total ≈ E_dc + E_ac
+fprintf('Total: %.4f, DC: %.4f, AC: %.4f\n', E_total, E_dc, E_ac);
+```
+
+### Use cases
+
+- **Harmonic truncation validation**: compare `ACenergy` before and after `reduce`/`trunc` to quantify information loss
+- **Real-valuedness check**: if `imagEnergy(A) / energy(A) < tol`, the signal is effectively real-valued in time
+- **Spectral decay**: inspect `pageEnergy` to see how fast harmonics decay — important for choosing truncation order
+
+### `mreal`, `mimag`, and `mconj`
+
+These methods decompose the **time-domain** matrix $A(t) = R(t) + jI(t)$ where $R(t)$ and $I(t)$ are both real-valued matrices:
+
+| Method | Returns | Meaning |
+|:---|:---|:---|
+| `mreal(A)` | PhasorArray of $R(t)$ | $R(t) = \mathrm{Re}(A(t))$ |
+| `mimag(A)` | PhasorArray of $I(t)$ | $I(t) = \mathrm{Im}(A(t))$ |
+| `mconj(A)` | PhasorArray of $\overline{A(t)}$ | $R(t) - jI(t)$ |
+
+> [!IMPORTANT]
+> **`mreal` ≠ `real` on phasors.** Calling `real()` on a phasor coefficient gives the real part of the complex number $A_k$. Calling `mreal(A)` extracts the phasors of the real-valued function $\mathrm{Re}(A(t))$ — these are generally still complex-valued coefficients.
+>
+> Example: if $A(t) = e^{j\omega t}$ (a single phasor with $A_1 = 1$), then `real(A_1) = 1`, but `mreal(A)` returns the phasors of $\cos(\omega t)$, i.e. $A_{-1} = \tfrac{1}{2}, A_1 = \tfrac{1}{2}$.
+
+```matlab
+A = PhasorArray.random(3, 3, 5);
+R = mreal(A);     % PhasorArray representing Re(A(t))
+I = mimag(A);     % PhasorArray representing Im(A(t))
+C = mconj(A);     % PhasorArray representing conj(A(t)) = R - j*I
+
+% Verify: A = mreal(A) + 1i * mimag(A)
+% Verify: mconj(A) = mreal(A) - 1i * mimag(A)
+```
+
+---
+
+## 2. Property Inspection
+
+### Detailed info structure
+
+```matlab
+info = A.info;
+% Returns a struct with fields:
+%   .h              - harmonic order
+%   .size           - [rows, cols, 2h+1]
+%   .isreal         - true if A(-k) = conj(A(k))
+%   .iscomplex      - true if significant imaginary content
+%   .isSymmetric     - true if A(t)^T = A(t)
+%   .isHermitian     - true if A(t)^H = A(t)
+%   .isSquare        - true if rows == cols
+%   .energy          - total energy
+%   .pageEnergy      - per-harmonic energy
+```
+
+### Boolean checks
+
+| Method | Checks |
+|:---|:---|
+| `isreal(A)` | Conjugate symmetry $A_{-k} = \overline{A_k}$ |
+| `isimag(A)` | Purely imaginary |
+| `iscomplex(A)` | Has significant imaginary components |
+| `iszero(A)` | Numerically zero |
+| `issymmetric(A)` | $A(t)^T = A(t)$ |
+| `ishermitian(A)` | $A(t)^H = A(t)$ |
+| `issquare(A)` | Square matrix |
+
+### Tolerance checking
+
+```matlab
+tR = tolReal(A);    % smallest tol for which isreal(A, tol) is true
+tZ = tolZero(A);    % smallest tol for which iszero(A, tol) is true
+```
+
+Useful to decide whether numerical noise breaks a property:
+
+```matlab
+if tolReal(A) < 1e-10
+    A = mreal(A);   % safely force real
+end
+```
+
+---
+
+## 3. Time-Domain Visualization
+
+### `plot(A, T)` — 2D time evolution
+
+Evaluates $A(t)$ over one or more periods and plots each element $A_{ij}(t)$.
+
+```matlab
+A = PhasorArray.random(3, 3, 5);
+plot(A, 2*pi);   % plots all 9 elements over one period T=2π
+```
+
+### `plot3D(A)` — 3D plot
+
+Plots the evolution in a Real–Imaginary–Time space. Useful for visualizing complex-valued signals.
+
+```matlab
+c = PhasorArray.cos();
+plot3D(c);
+```
+
+---
+
+## 4. Harmonic-Domain Visualization
+
+### `stem(A)` — 2D harmonic stem plot
+
+Displays the magnitude of each harmonic coefficient $|A_k|$ as a stem plot.
+
+```matlab
+A = PhasorArray.random(2, 2, 5);
+stem(A);   % one stem per harmonic, for each matrix element
+```
+
+### `stem3(A)` — 3D harmonic stem
+
+Adds a dimension (e.g. element index) to the stem plot.
+
+```matlab
+stem3(A);
+```
+
+### `barsurf(A)` — 3D bar surface plot
+
+A surface plot of $|A_{ij,k}|$ where the axes are (row index or column index) × (harmonic order), and the height is the magnitude.
+
+```matlab
+barsurf(A);
+```
+
+---
+
+## 5. Pointwise Evaluation
+
+### `evalTime(A, T, t)` — evaluate at time points
+
+Returns a 3D array $A(t_1), A(t_2), \ldots$ stacked along the third dimension.
+
+```matlab
+A = PhasorArray.random(3, 3, 5);
+t = linspace(0, 2*pi, 100);
+At = evalTime(A, 2*pi, t);   % 3×3×100 array
+```
+
+### `evalp(A, angle)` — evaluate at phase angle
+
+Evaluates $A(\theta)$ where $\theta$ is the phase (equivalent to `evalTime` with $T = 2\pi$).
+
+```matlab
+A0 = evalp(A, 0);         % A at phase 0
+Api = evalp(A, pi);        % A at phase π
+```
+
+---
+
+## Quick Reference
+
+| Goal | Method | Returns |
+|:---|:---|:---|
+| Total energy | `energy(A)` | scalar |
+| DC energy | `DCenergy(A)` | scalar |
+| AC energy | `ACenergy(A)` | scalar |
+| Per-harmonic energy | `pageEnergy(A)` | vector |
+| Is real-valued? | `isreal(A)` | logical |
+| Tolerance for real | `tolReal(A)` | scalar |
+| Property summary | `A.info` | struct |
+| Time-domain plot | `plot(A, T)` | figure |
+| 3D plot | `plot3D(A)` | figure |
+| Harmonic stem | `stem(A)` | figure |
+| 3D stem | `stem3(A)` | figure |
+| Bar surface | `barsurf(A)` | figure |
+| Evaluate at time | `evalTime(A, T, t)` | 3D array |
+| Evaluate at phase | `evalp(A, θ)` | matrix |
