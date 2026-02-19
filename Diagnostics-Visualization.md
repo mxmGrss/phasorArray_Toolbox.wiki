@@ -26,12 +26,15 @@ $$E = \sum_{k=-h}^{h} \|A_k\|_F^2$$
 > `realEnergy` and `imagEnergy` compute the energy of the **time-domain** real/imaginary parts $\mathrm{Re}(A(t))$ and $\mathrm{Im}(A(t))$, **not** the real/imaginary parts of individual phasor coefficients $A_k$. This distinction matters when $A(t)$ is complex-valued.
 
 ```matlab
-A = PhasorArray.random(3, 3, 5);
+% Spectral decay of a real-valued signal
+h_spec = 15;
+A_pos = (rand(1, 1, h_spec+1) + 1i*rand(1, 1, h_spec+1)) .* exp(-0.3*(0:h_spec));
+pA_spec = PhasorArray(A_pos(1,1,1), A_pos(1,1,2:end), 'isreal', true);
 
-E_total = energy(A);
-E_dc    = DCenergy(A);
-E_ac    = ACenergy(A);
-E_page  = pageEnergy(A);   % 1×(2h+1) vector
+E_total = energy(pA_spec);
+E_dc    = DCenergy(pA_spec);
+E_ac    = ACenergy(pA_spec);
+E_page  = pageEnergy(pA_spec);   % 1×(2h+1) vector
 
 % Verify Parseval: E_total ≈ E_dc + E_ac
 fprintf('Total: %.4f, DC: %.4f, AC: %.4f\n', E_total, E_dc, E_ac);
@@ -127,9 +130,8 @@ end
 Evaluates $A(t)$ over one or more periods and plots each element $A_{ij}(t)$.
 
 ```matlab
-```matlab
-A = PhasorArray.random(3, 3, 5);
-plot(A, 2*pi);   % plots all 9 elements over one period T=2π
+Ar = PhasorArray.random(3, 3, 5, "time_structure", "cmplx");
+plot(Ar, 2*pi);   % plots all 9 elements over one period T=2π
 ```
 
 ![Time-Domain Evaluation](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/time_domain_evaluation_Ar.svg?raw=true)
@@ -144,8 +146,8 @@ Plots the evolution in a Real–Imaginary–Time space. Useful for visualizing c
 ![3D Time-Domain Evaluation](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/time_domain3D_evaluation_Ar.svg?raw=true)
 
 ```matlab
-c = PhasorArray.cos();
-plot3D(c);
+Ar = PhasorArray.random(3, 3, 5, "time_structure", "cmplx");
+plot3D(Ar, 2*pi);
 ```
 
 ---
@@ -174,11 +176,12 @@ stem3(A);
 A surface plot of $|A_{ij,k}|$ where the axes are (row index or column index) × (harmonic order), and the height is the magnitude. This is often the **most compelling visualization** to see the "shape" of a periodic matrix and the distribution of energy across harmonics.
 
 ```matlab
-barsurf(A);
+% Bar surface plot of a random 3x3 PhasorArray
+Ar = PhasorArray.random(3, 3, 5, "time_structure", "cmplx");
+barsurf(Ar);
 ```
 
-![Bar Surface Magnitude Map](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/toeplitz_structure_barsurf.svg?raw=true)
-![PhasorArray Magnitude Map](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/phasorArray_barsurf.svg?raw=true)
+![Bar Surface Magnitude Map](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/phasorArray_barsurf.svg?raw=true)
 
 ---
 

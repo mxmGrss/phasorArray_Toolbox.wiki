@@ -63,10 +63,10 @@ where $E_k$ is the shift matrix with ones on the $k$-th diagonal.
 ### Usage
 
 ```matlab
-A = PhasorArray.random(3, 3, 5);
+Ar = PhasorArray.random(3, 3, 5, "time_structure", "cmplx");
 
 % Truncated Toeplitz matrix (Toeplitz Block formalism)
-T_A = A.T_tb(10);    % size: (2*10+1)*3 × (2*10+1)*3 = 63×63
+T_A = Ar.T_tb(10);    % size: (2*10+1)*3 × (2*10+1)*3 = 63×63
 
 % Block Toeplitz formalism  
 B_A = A.T_bt(10);    % same size, different ordering

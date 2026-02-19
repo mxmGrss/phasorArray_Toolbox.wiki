@@ -32,6 +32,19 @@ A *periodic matrix* $A(t) = \sum_{k=-h}^{h} A_k\, e^{jk\omega t}$ is stored inte
 > [!IMPORTANT]
 > The third dimension **must always be odd**. The central slice is the DC component.
 
+Example: Time-domain reconstruction of a square wave as $h$ increases.
+
+```matlab
+% build Ak as positive harmonics (index 1 = harmonic 1)
+h = 40;
+Ak = zeros(1, 1, h + 1);
+for k = 1:2:h
+    Ak(1, 1, k) = -2j / (pi*k);
+end
+pA = PhasorArray(0, Ak, 'isreal', true);
+plot(pA, 2*pi); % Reconstructs and plots
+```
+
 ![Phasor vs Time Reconstruction](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/reconstruction_h_comparison.svg?raw=true)
 
 ---
