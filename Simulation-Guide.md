@@ -8,7 +8,7 @@ It is critical to distinguish between **Matrix-level simulation** (`PhasorArray`
 | Scenario | Class | Equation Solved | Backend Solver | Optimized By |
 | :--- | :--- | :--- | :--- | :--- |
 | **Free Response** ($\dot{x}=A(t)x$) | `PhasorArray` | $\dot{x}(t) = A(t)x(t)$ | `hmq_sim` (Custom) | `isReal=true` (Internal) |
-| **Forced Response** ($\dot{x}=A(t)x+U(t)$) | `PhasorArray` | $\dot{x}(t) = A(t)x(t) + U(t)$ | `hmq_sim` (Custom) | `isReal=true` (Internal) |
+| **Forced Response** ($`\dot{x}=A(t)x+U(t)`$) | `PhasorArray` | $\dot{x}(t) = A(t)x(t) + U(t)$ | `hmq_sim` (Custom) | `isReal=true` (Internal) |
 | **System I/O** ($\dot{x}=A(t)x+B(t)u$) | `PhasorSS` (LTV) | $\dot{x}(t) = A(t)x(t) + B(t)u(t)$ | MATLAB Native (`lsim`) | `sys.isReal` (SinCos Form) |
 | **Parameter Varying** ($\dot{x}=A(p)x+B(p)u$) | `PhasorSS` (LPV) | $\dot{x}(t) = A(p(t))x(t) + B(p(t))u(t)$ | MATLAB Native (`lsim`) | `sys.isReal` (SinCos Form) |
 
