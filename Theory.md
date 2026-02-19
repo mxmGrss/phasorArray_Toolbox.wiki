@@ -29,16 +29,16 @@ $$ \dot{X}_k(t) = \dot{X}_0(t) e^{-j k \omega t} \quad \text{a.e.} $$
 
 The multiplication of two time-domain signals $y(t) = A(t)x(t)$ corresponds to a convolution in the frequency domain. In vector notation, this can be expressed as a linear operator using an **infinite-dimensional Toeplitz matrix** $\mathcal{A} = \mathcal{T}(A)$:
 
-$$ \mathcal{Y} = \mathcal{A} \mathcal{X} $$
+$$ {Y} = \mathcal{A} {X} $$
 
-where $\mathcal{A}$ has the structure:
+where $`X = \mathcal{F}(x)`$ is the fourier decomposition of x(t), and the toeplitz matrix $\mathcal{A}$ has the structure:
 
 $$
 \mathcal{A} = \begin{bmatrix}
-\ddots & \vdots & \vdots & \vdots & \dots \\
-\dots & A_0 & A_{-1} & A_{-2} & \dots \\
-\dots & A_1 & A_0 & A_{-1} & \dots \\
-\dots & A_2 & A_1 & A_0 & \dots \\
+\ddots & \vdots & \vdots & \vdots & \dots \\\\
+\dots & A_0 & A_{-1} & A_{-2} & \dots \\\\
+\dots & A_1 & A_0 & A_{-1} & \dots \\\\
+\dots & A_2 & A_1 & A_0 & \dots \\\\
 \dots & \vdots & \vdots & \vdots & \ddots
 \end{bmatrix}
 $$
@@ -102,6 +102,7 @@ Consider a general nonlinear differential system $\dot{x} = f(t, x)$. Applying t
 $$ \dot{X} = \mathcal{F}(f(t, x)) - \mathcal{N}X $$
 
 where $\mathcal{N}$ is the differential operator matrix:
+
 $$ \mathcal{N} = \text{blkdiag}(\dots, -j\omega I, 0, j\omega I, \dots) $$
 
 ### Linear Time-Periodic (LTP) Systems
