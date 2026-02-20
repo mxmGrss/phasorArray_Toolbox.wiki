@@ -247,33 +247,33 @@ end
 ## 4. μ-Analysis (Structured Singular Value)
 
 Quantifies the **multiplicative robustness margin** of the frequency-affine periodic system
-$$\dot x = \bigl(A_0(\theta) + \omega\,A_1(\theta)\bigr)x, \qquad \omega \in [\omega_{\min},\,\omega_{\max}]$$
+$$\dot x = \bigl(A_0(\theta) + \omega  A_1(\theta)\bigr)x, \qquad \omega \in [\omega_{\min},  \omega_{\max}]$$
 against an unknown scalar perturbation $\delta$:
-$$\dot x = (1+\delta)\bigl(A_0(\theta) + \omega\,A_1(\theta)\bigr)x$$
+$$\dot x = (1+\delta)\bigl(A_0(\theta) + \omega  A_1(\theta)\bigr)x$$
 
 Here $\omega$ is a **known scheduling parameter** (vertices of the polytope), while $\delta$ is the **uncertainty**. The two must not be confused.
 
 ### Background: standard finite-dimensional S-procedure
 
-For a known LTI system $\dot x = Ax$ with multiplicative uncertainty $(1+\delta)A$, the perturbed dynamics reads $\dot x = Ax + w$ with feedback $z = Ax$, $w = \delta\,z$. By the **S-procedure** with D-scaling, for all $|\delta|^2 \leq \beta$ stability is guaranteed if $\exists\, P > 0,\; D > 0$:
+For a known LTI system $\dot x = Ax$ with multiplicative uncertainty $(1+\delta)A$, the perturbed dynamics reads $\dot x = Ax + w$ with feedback $z = Ax$, $w = \delta  z$. By the **S-procedure** with D-scaling, for all $|\delta|^2 \leq \beta$ stability is guaranteed if $\exists   P > 0,\; D > 0$:
 
-$$\begin{bmatrix} A^H P + PA + \beta\,D & PA^H \\\\ AP & -D \end{bmatrix} < 0$$
+$$\begin{bmatrix} A^H P + PA + \beta  D & PA^H \\\\ AP & -D \end{bmatrix} < 0$$
 
 The largest feasible $\beta^*$ gives the robustness margin $|\delta|_{\max} = \sqrt{\beta^*}$.
 
 ### Harmonic-domain extension
 
-At each polytope vertex $\omega_i$, the lifted nominal dynamics is $\mathcal{A}_i = \mathcal{T}_{tb}(A_i) - \omega_i\mathcal{N}$ with $A_i = A_0 + \omega_i A_1$. The multiplicative uncertainty acts on the **plant** $A_i(\theta)$ (not on the derivative operator $\mathcal{N}$), so the uncertainty channel output is $\hat{\mathcal{A}}_i = \mathcal{T}_{tb}(A_i)$ (without $\mathcal{N}$).
+At each polytope vertex $\omega_i$, the lifted nominal dynamics is $`\mathcal{A}_i = \mathcal{T}_{tb}(A_i) - \omega_i\mathcal{N}`$ with $`A_i = A_0 + \omega_i A_1`$. The multiplicative uncertainty acts on the **plant** $`A_i(\theta)`$ (not on the derivative operator $\mathcal{N}$), so the uncertainty channel output is $\hat{\mathcal{A}}_i = \mathcal{T}_{tb}(A_i)$ (without $\mathcal{N}$).
 
 Find the largest $\beta$ such that $\exists\;\mathcal{P} = \mathcal{P}^H > 0,\;\mathcal{D} = \mathcal{D}^H > 0$, for every vertex $\omega_i$:
 
 $$\begin{bmatrix}
-\mathcal{A}_i \mathcal{P} + \mathcal{P}\mathcal{A}_i^H + \beta\,\mathcal{D} & \mathcal{P}\hat{\mathcal{A}}_i^H \\\\
+\mathcal{A}_i \mathcal{P} + \mathcal{P}\mathcal{A}_i^H + \beta  \mathcal{D} & \mathcal{P}\hat{\mathcal{A}}_i^H \\\\
 \hat{\mathcal{A}}_i \mathcal{P} & -\mathcal{D}
 \end{bmatrix} \leq 0$$
 
 By Schur complement this is equivalent to:
-$$\mathcal{A}_i \mathcal{P} + \mathcal{P}\mathcal{A}_i^H + \beta\,\mathcal{D} + \mathcal{P}\hat{\mathcal{A}}_i^H\,\mathcal{D}^{-1}\,\hat{\mathcal{A}}_i\mathcal{P} \leq 0$$
+$$\mathcal{A}_i \mathcal{P} + \mathcal{P}\mathcal{A}_i^H + \beta  \mathcal{D} + \mathcal{P}\hat{\mathcal{A}}_i^H  \mathcal{D}^{-1}  \hat{\mathcal{A}}_i\mathcal{P} \leq 0$$
 
 - $\sqrt{\beta^*} > 1$: the system tolerates multiplicative perturbations exceeding 100 % of the dynamics — **robust**.
 - $\sqrt{\beta^*} < 1$: the robustness margin is less than unity — **fragile**.
