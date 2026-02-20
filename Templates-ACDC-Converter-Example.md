@@ -260,11 +260,11 @@ $$\dot{\overline{X}} = (\mathcal{A} + \mathcal{A}(\mathcal{D}^e) - \mathcal{N}) 
 
 We solve the harmonic Lyapunov equation:
 
-$$(\mathcal{A} + \mathcal{A}(\mathcal{D}^e) - \mathcal{N})^* \mathcal{P} + \mathcal{P} (\mathcal{A} + \mathcal{A}(\mathcal{D}^e) - \mathcal{N}) + \mathcal{Q} = 0$$
+$$(\mathcal{A} + \mathcal{A}(\mathcal{D}^e) - \mathcal{N}) ^H \mathcal{P} + \mathcal{P} (\mathcal{A} + \mathcal{A}(\mathcal{D}^e) - \mathcal{N}) + \mathcal{Q} = 0$$
 
 The stabilizing state feedback is:
 
-$$D = D^e - H_1  \mathcal{G}^*(X)  \mathcal{P} (X - X^e)$$
+$$D = D^e - H_1  \mathcal{G} ^H(X)  \mathcal{P} (X - X^e)$$
 
 In the time domain: $d = d^e - H_1  G(x)^\top P (x - x^e)$ with $P(t)$ a $T$-periodic gain matrix.
 
@@ -288,7 +288,7 @@ plot(P);   sgtitle('Lyapunov matrix P(t)');
 
 ```matlab
 %% 4d. Tune gain H1 (scalar)
-%   H1 = (1/50) / sigma_max( G(X^e)^* P )
+%   H1 = (1/50) / sigma_max( G(X^e) ^H P )
 %   where G(X^e) is the bilinear coupling evaluated at the setpoint
 
 G_Xe = [C33/param.Lg * Vdc_e_pa * PhasorArray(eye(3));
@@ -368,7 +368,7 @@ fprintf('Forwarding gain β = %.4f\n', beta);
 
 The complete harmonic control (forwarding + integral) is:
 
-$$ D = D^{e} - H_{1} \mathcal{G}^{*}(X) \left[ \mathcal{P} \overline{X} - \mathcal{M}^{*}  H_{2} (Z - \mathcal{M} \overline{X}) \right] $$
+$$ D = D^{e} - H_{1} \mathcal{G} ^H(X) \left[ \mathcal{P} \overline{X} - \mathcal{M} ^H  H_{2} (Z - \mathcal{M} \overline{X}) \right] $$
 
 ---
 
@@ -485,7 +485,7 @@ end
 
 > [!TIP]
 > **Key points (IECON structure with $O = 0$):**
-> - The system is **bilinear** ($G(x) d$), not linear. The stabilizing control uses the Lyapunov-based structure $D = D^e - H_1 G^*(X) P \overline{X}$, which exploits the bilinear structure for global stability.
+> - The system is **bilinear** ($G(x) d$), not linear. The stabilizing control uses the Lyapunov-based structure $D = D^e - H_1 G ^H(X) P \overline{X}$, which exploits the bilinear structure for global stability.
 > - The **forwarding** approach adds integral actions without destroying global stability — unlike naive integrators on bilinear systems.
 > - The $T_k$ transforms in $C(t)$ demodulate each targeted harmonic into a **DC quantity** → **pure integrators** ($O = 0$) replace resonant oscillators.
 > - This is equivalent to MSRF (multiple synchronous reference frame) PI controllers, but unified in a single harmonic domain model with guaranteed stability.
