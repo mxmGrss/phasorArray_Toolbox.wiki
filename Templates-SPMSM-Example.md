@@ -18,7 +18,7 @@ End-to-end template: model a 3-phase Surface-mounted PMSM in αβ coordinates, d
 
 A surface-mounted PMSM with constant inductance $L$ and multi-harmonic back-EMF $e(\theta)$ is described in the abc frame by:
 
-$$\frac{\mathrm d}{\mathrm d t}\begin{bmatrix}i_{abc} \\ \omega\end{bmatrix} = \begin{bmatrix} -\frac{r}{L}I_3 & -\frac{p\psi_f}{L}e_{abc}(\theta) \\ \frac{p\psi_f}{J}e_{abc}^H(\theta) & -\frac{B_f}{J}\end{bmatrix}\begin{bmatrix}i_{abc} \\ \omega\end{bmatrix} + \begin{bmatrix}\frac{1}{L}I_3 \\ 0\end{bmatrix}v_{abc}$$
+$$\frac{\mathrm d}{\mathrm d t}\begin{bmatrix}i_{abc} \\\\ \omega\end{bmatrix} = \begin{bmatrix} -\frac{r}{L}I_3 & -\frac{p\psi_f}{L}e_{abc}(\theta) \\\\ \frac{p\psi_f}{J}e_{abc}^H(\theta) & -\frac{B_f}{J}\end{bmatrix}\begin{bmatrix}i_{abc} \\\\ \omega\end{bmatrix} + \begin{bmatrix}\frac{1}{L}I_3 \\\\ 0\end{bmatrix}v_{abc}$$
 
 Applying the power-invariant Concordia transform and dropping the zero-sequence yields a **3-state αβ model** with states $(i_\alpha,\,i_\beta,\,\omega_m)$, inputs $(v_\alpha,\,v_\beta)$.
 
@@ -80,7 +80,7 @@ To track a speed reference $\omega^*$, add an integral state $z = \int (\omega -
 
 The augmented state is $\tilde x = [i_\alpha,\;i_\beta,\;\omega_m,\;z]^T$ with:
 
-$$\dot{\tilde x} = \underbrace{\begin{bmatrix} A & 0 \\ C_\omega & 0 \end{bmatrix}}_{\tilde A(\theta)}\tilde x + \underbrace{\begin{bmatrix} B \\ 0 \end{bmatrix}}_{\tilde B(\theta)} u$$
+$$\dot{\tilde x} = \underbrace{\begin{bmatrix} A & 0 \\\\ C_\omega & 0 \end{bmatrix}}_{\tilde A(\theta)}\tilde x + \underbrace{\begin{bmatrix} B \\\\ 0 \end{bmatrix}}_{\tilde B(\theta)} u$$
 
 where $C_\omega = [0,\;0,\;1]$ selects the speed state.
 
@@ -201,7 +201,7 @@ Build the closed-loop interconnection, expand with the angle state $\dot\theta =
 
 The extended state vector is $x_\mathrm{ext} = [i_\alpha,\;i_\beta,\;\omega_m,\;z,\;\theta]^T$. The speed reference $\omega^*$ enters as a third input feeding the integrator:
 
-$$\dot x_\mathrm{ext} = \begin{bmatrix} \tilde A - \tilde B K & 0 \\ [0,\;0,\;p_p,\;0] & 0 \end{bmatrix} x_\mathrm{ext} + \begin{bmatrix} \tilde B & \begin{smallmatrix}0\\0\\0\\-1\\0\end{smallmatrix} \\ 0 & 0 \end{bmatrix}\begin{bmatrix}v_{\alpha\beta}\\\omega^*\end{bmatrix}$$
+$$\dot x_\mathrm{ext} = \begin{bmatrix} \tilde A - \tilde B K & 0 \\\\ [0,\;0,\;p_p,\;0] & 0 \end{bmatrix} x_\mathrm{ext} + \begin{bmatrix} \tilde B & \begin{smallmatrix}0\\\\0\\\\0\\\\-1\\\\0\end{smallmatrix} \\\\ 0 & 0 \end{bmatrix}\begin{bmatrix}v_{\alpha\beta}\\\\\omega^*\end{bmatrix}$$
 
 ```matlab
 %% 4a. Close the loop: Ã_cl = Ã − B̃K
