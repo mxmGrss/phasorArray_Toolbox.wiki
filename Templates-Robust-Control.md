@@ -87,7 +87,8 @@ $$\min_{\substack{\mathcal{P}>0,\;\mathcal{Y}}}\; \gamma + \mathrm{tr}(\mathcal{
 $$\text{s.t.}\quad \mathcal{P} > 0, \quad
 \begin{bmatrix}\mathcal{X} & \mathcal{R}^{1/2}\mathcal{Y} \\\\ \mathcal{Y}^H \mathcal{R}^{1/2} & \mathcal{P}\end{bmatrix} \geq 0$$
 
-For each vertex $\omega_i$, with $\mathcal{A}_i = \mathcal{A}_0 + \omega_i \mathcal{A}_1 - \omega_i \mathcal{N}$ and $\mathcal{B}_i = \mathcal{B}_0 + \omega_i \mathcal{B}_1$:
+For each vertex $`\omega_i$, with $\mathcal{A}_i = \mathcal{A}_0 + \omega_i \mathcal{A}_1 - \omega_i \mathcal{N}`$ and $`\mathcal{B}_i = \mathcal{B}_0 + \omega_i \mathcal{B}_1`$:
+
 $$\mathcal{A}_i \mathcal{P} + \mathcal{P} \mathcal{A}_i^H - \mathcal{B}_i \mathcal{Y} - \mathcal{Y}^H \mathcal{B}_i^H + \mathcal{D}_w \mathcal{D}_w^H < 0$$
 
 ### Template
@@ -174,8 +175,10 @@ Extends the LQR template to minimise the $H_2$ norm of $w \to z$ over the freque
 
 $$\min_{\substack{\mathcal{P}>0,\;\mathcal{Y},\;\mathcal{W}}}\; \mathrm{tr}(\mathcal{W}_0)$$
 
-For each vertex $\omega_i$, with $\mathcal{A}_i = \mathcal{A}_0 + \omega_i \mathcal{A}_1 - \omega_i \mathcal{N}$, $\mathcal{B}_i$, $\mathcal{C}_i$, $\mathcal{D}_i$ defined analogously:
+For each vertex $`\omega_i`$, with $`\mathcal{A}_i = \mathcal{A}_0 + \omega_i \mathcal{A}_1 - \omega_i \mathcal{N}`$, $`\mathcal{B}_i`$, $`\mathcal{C}_i`$, $`\mathcal{D}_i`$ defined analogously:
+
 $$\mathcal{A}_i \mathcal{P} + \mathcal{P} \mathcal{A}_i^H - \mathcal{B}_i \mathcal{Y} - \mathcal{Y}^H \mathcal{B}_i^H + \mathcal{B}_w \mathcal{B}_w^H < 0$$
+
 $$\begin{bmatrix}\mathcal{W} & \mathcal{C}_i \mathcal{P} - \mathcal{D}_i \mathcal{Y} \\\\ (\mathcal{C}_i \mathcal{P} - \mathcal{D}_i \mathcal{Y})^H & \mathcal{P}\end{bmatrix} \geq 0$$
 
 ### Template
