@@ -15,16 +15,16 @@ by solving the **dual Lyapunov / Riccati inequality** so that the estimation err
 
 ### Mathematical formulation (dual of Schur LQR)
 
-$$\min_{\substack{Q>0,\;Z}}\; -\operatorname{tr}(Q_0)$$
+$$\min_{\substack{\mathcal{Q}>0,\;\mathcal{Z}}}\; -\mathrm{tr}(\mathcal{Q}_0)$$
 $$\text{s.t.}\quad\begin{bmatrix}
-A^\top Q + QA - C^\top Z^\top - ZC + \dot Q & Q & Z^\top \\
-Q & -V^{-1} & 0 \\
-Z & 0 & -W^{-1}
+\mathcal{A}^H \mathcal{Q} + \mathcal{Q}\mathcal{A} - \mathcal{C}^H \mathcal{Z}^H - \mathcal{Z}\mathcal{C} + \dot{\mathcal{Q}} & \mathcal{Q} & \mathcal{Z}^H \\
+\mathcal{Q} & -\mathcal{V}^{-1} & 0 \\
+\mathcal{Z} & 0 & -\mathcal{W}^{-1}
 \end{bmatrix}\!\!\leq 0$$
 
-where $W$ is the process noise covariance, $V$ is the measurement noise covariance, and $\dot Q = NQ - QN$.
+where $\mathcal{W}$ is the lifted process noise covariance, $\mathcal{V}$ the measurement noise covariance, and $\dot{\mathcal{Q}} = \mathcal{N}\mathcal{Q} - \mathcal{Q}\mathcal{N}$.
 
-The observer gain is recovered as $L = Q^{-1} Z^\top$.
+The observer gain is recovered as $L = \mathcal{Q}^{-1} \mathcal{Z}^H$.
 
 ### Template
 
@@ -155,11 +155,11 @@ Minimises the $H_2$ norm from disturbance $w$ to estimation error $e$ by solving
 
 ### Mathematical formulation
 
-$$\min_{\substack{P>0,\;\gamma}}\;\gamma$$
-$$\text{s.t.}\quad P > 0,\quad
+$$\min_{\substack{\mathcal{P}>0,\;\gamma}}\;\gamma$$
+$$\text{s.t.}\quad \mathcal{P} > 0,\quad
 \begin{bmatrix}
--(AP + PA^\top + \dot P + W) & PC^\top \\
-CP & \gamma V
+-(\mathcal{A}\mathcal{P} + \mathcal{P}\mathcal{A}^H + \dot{\mathcal{P}} + \mathcal{W}) & \mathcal{P}\mathcal{C}^H \\
+\mathcal{C}\mathcal{P} & \gamma \mathcal{V}
 \end{bmatrix}\!\geq 0$$
 
 ### Template
@@ -231,9 +231,9 @@ end
 
 | Template | Method | Variables | Best for |
 |:---|:---|:---|:---|
-| §1 Kalman (LMI) | Schur-complement | $Q, Z$ (YALMIP) | Polytopic / constrained design |
+| §1 Kalman (LMI) | Schur-complement | $\mathcal{Q}, \mathcal{Z}$ (YALMIP) | Polytopic / constrained design |
 | §2 Iterative Riccati | Lyapunov fixed-point | $\Sigma, L$ (numeric) | Fast LTP baseline |
-| §3 H₂ observer | Dual H₂ LMI | $P, \gamma$ (YALMIP) | Optimal noise rejection |
+| §3 H₂ observer | Dual H₂ LMI | $\mathcal{P}, \gamma$ (YALMIP) | Optimal noise rejection |
 
 > [!TIP]
 > **Duality rule of thumb:** take any control template from the [Optimal Control](Templates-Optimal-Control) page and apply the substitutions $A \to A^\top$, $B \to C^\top$, $Q_\text{state} \to W_\text{process}$, $R_\text{control} \to V_\text{measurement}$ to get the corresponding observer.

@@ -76,15 +76,13 @@ Synthesises a periodic gain $K(\theta)$ stabilising the system over the entire f
 
 ### Mathematical formulation
 
-$$\min_{\substack{P>0,\;Y}}\; \gamma + \mathrm{tr}(QP) + \mathrm{tr}(X)$$
+$$\min_{\substack{\mathcal{P}>0,\;\mathcal{Y}}}\; \gamma + \mathrm{tr}(\mathcal{Q}\mathcal{P}) + \mathrm{tr}(\mathcal{X})$$
 
-$$\text{s.t.}\quad P > 0, \quad
-\begin{bmatrix}X & R^{1/2}Y \\\\ Y^\top R^{1/2} & P\end{bmatrix} \geq 0$$
+$$\text{s.t.}\quad \mathcal{P} > 0, \quad
+\begin{bmatrix}\mathcal{X} & \mathcal{R}^{1/2}\mathcal{Y} \\\\ \mathcal{Y}^H \mathcal{R}^{1/2} & \mathcal{P}\end{bmatrix} \geq 0$$
 
-For each vertex $\omega_i$:
-$$[A]_i P + P [A]_i^\top - [B]_i Y - Y^\top [B]_i^\top + D_w D_w^\top < 0$$
-
-where $[A]_i = A_0 + \omega_i A_1 - \omega_i N$, $[B]_i = B_0 + \omega_i B_1$.
+For each vertex $\omega_i$, with $\mathcal{A}_i = \mathcal{A}_0 + \omega_i \mathcal{A}_1 - \omega_i \mathcal{N}$ and $\mathcal{B}_i = \mathcal{B}_0 + \omega_i \mathcal{B}_1$:
+$$\mathcal{A}_i \mathcal{P} + \mathcal{P} \mathcal{A}_i^H - \mathcal{B}_i \mathcal{Y} - \mathcal{Y}^H \mathcal{B}_i^H + \mathcal{D}_w \mathcal{D}_w^H < 0$$
 
 ### Template
 
@@ -187,11 +185,11 @@ Extends the LQR template to minimise the $H_2$ norm of $w \to z$ over the freque
 
 ### Mathematical formulation
 
-$$\min_{\substack{P>0,\;Y,\;W}}\; \mathrm{tr}(W_0)$$
+$$\min_{\substack{\mathcal{P}>0,\;\mathcal{Y},\;\mathcal{W}}}\; \mathrm{tr}(\mathcal{W}_0)$$
 
-For each vertex $\omega_i$:
-$$[A]_i P + P [A]_i^\top - [B]_i Y - Y^\top [B]_i^\top + B_w B_w^\top < 0$$
-$$\begin{bmatrix}W & [C]_i P - [D]_i Y \\\\ ([C]_i P - [D]_i Y)^\top & P\end{bmatrix} \geq 0$$
+For each vertex $\omega_i$, with $\mathcal{A}_i = \mathcal{A}_0 + \omega_i \mathcal{A}_1 - \omega_i \mathcal{N}$, $\mathcal{B}_i$, $\mathcal{C}_i$, $\mathcal{D}_i$ defined analogously:
+$$\mathcal{A}_i \mathcal{P} + \mathcal{P} \mathcal{A}_i^H - \mathcal{B}_i \mathcal{Y} - \mathcal{Y}^H \mathcal{B}_i^H + \mathcal{B}_w \mathcal{B}_w^H < 0$$
+$$\begin{bmatrix}\mathcal{W} & \mathcal{C}_i \mathcal{P} - \mathcal{D}_i \mathcal{Y} \\\\ (\mathcal{C}_i \mathcal{P} - \mathcal{D}_i \mathcal{Y})^H & \mathcal{P}\end{bmatrix} \geq 0$$
 
 ### Template
 
@@ -279,14 +277,31 @@ end
 
 ## 4. μ-Analysis (Structured Singular Value)
 
-Computes the **maximal admissible uncertainty scaling** $\beta^*$ such that the system $\dot X = (A_0 + \beta \omega A_1 - \omega N)X$ remains stable for $\omega \in [\omega_{\min}, \omega_{\max}]$, using bisection on LMI feasibility.
+Given the frequency-affine periodic system
+$$\dot X = \bigl(A_0(\theta) + \omega\,A_1(\theta)\bigr)X, \qquad \omega \in [\omega_{\min},\,\omega_{\max}]$$
+where $A_0$ captures the periodic dynamics and $A_1$ the frequency-sensitive part, **how much can $A_1$ be amplified before the system loses stability?**
+
+Formally, find the largest scalar $\beta^*$ such that $\dot X = (A_0 + \beta\,\omega\,A_1 - \omega\,N)X$ remains stable for every $\omega$ in the polytope.
+
+- $\beta^* > 1$: the system tolerates more frequency-dependent uncertainty than the nominal $A_1$ — **robust**.
+- $\beta^* < 1$: the nominal $A_1$ is already too large — **marginally stable**.
+- The value $\gamma = \sqrt{\beta^*}$ gives a harmonic-domain analogue of the structured singular value.
 
 ### Mathematical formulation
 
-Find the largest $\beta$ such that $\exists\; P>0,\; D>0$:
-$$\bigl([A]_i P + P[A]_i^\top\bigr) + \beta\bigl(D \otimes \text{uncertainty structure}\bigr) \leq 0 \qquad \forall i$$
+For a given $\beta$, the feasibility LMI with **D-scaling** reads: find $\mathcal{P} = \mathcal{P}^H > 0$, $\mathcal{D} = \mathcal{D}^H > 0$ such that for each vertex $\omega_i$:
 
-where $\gamma = \sqrt{\beta^*}$ gives the structured singular value bound.
+$$\begin{bmatrix}
+\mathcal{A}_i \mathcal{P} + \mathcal{P}\mathcal{A}_i^H + \beta\,\mathcal{D} & \mathcal{P}\mathcal{A}_0^H \\
+\mathcal{A}_0 \mathcal{P} & -\mathcal{D}
+\end{bmatrix} \leq 0$$
+
+where $\mathcal{A}_i = \mathcal{T}_{tb}(A_0 + \omega_i A_1) - \omega_i\mathcal{N}$ is the lifted dynamics at vertex $i$, and $\mathcal{A}_0 = \mathcal{T}_{tb}(A_0)$ is the nominal part.
+
+By Schur complement, this is equivalent to:
+$$\mathcal{A}_i \mathcal{P} + \mathcal{P}\mathcal{A}_i^H + \beta\,\mathcal{D} + \mathcal{P}\mathcal{A}_0^H\,\mathcal{D}^{-1}\,\mathcal{A}_0\mathcal{P} \leq 0$$
+
+The periodic D-scaling $\mathcal{D}(\theta)$ parametrises the trade-off between Lyapunov decay and the nominal coupling penalty. $\beta^*$ is found by **bisection**: expand $\beta$ until infeasible, then binary-search.
 
 ### Template
 
@@ -370,10 +385,10 @@ fprintf('Max admissible scaling: β* = %.4f  (γ = √β = %.4f)\n', beta_star, 
 
 | Template | Goal | Variables | Key inequality |
 |:---|:---|:---|:---|
-| §1 Polytopic stability | Feasibility test | $P$ | $[A]_i^\top P + P[A]_i < 0$ |
-| §2 Polytopic LQR | Gain synthesis | $P, Y, X$ | Stability + Schur performance |
-| §3 Polytopic H₂ | Norm minimisation | $P, Y, W$ | Stability + $[W, CP\!-\!DY]$ |
-| §4 μ-analysis | Robustness margin | $P, D$ | Bisection on $\beta$ |
+| §1 Polytopic stability | Feasibility test | $\mathcal{P}$ | $\mathcal{A}_i^H \mathcal{P} + \mathcal{P}\mathcal{A}_i < 0$ |
+| §2 Polytopic LQR | Gain synthesis | $\mathcal{P}, \mathcal{Y}, \mathcal{X}$ | Stability + Schur performance |
+| §3 Polytopic H₂ | Norm minimisation | $\mathcal{P}, \mathcal{Y}, \mathcal{W}$ | Stability + $[\mathcal{W},\, \mathcal{CP}\!-\!\mathcal{DY}]$ |
+| §4 μ-analysis | Robustness margin | $\mathcal{P}, \mathcal{D}$ | D-scaled bisection on $\beta$ |
 
 ---
 

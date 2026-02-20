@@ -15,7 +15,7 @@ with the change of variable $Y = KQ$ avoiding the bilinear term.
 
 ### Mathematical formulation
 
-$$\min_{\substack{\mathcal{Q}=Q^H>0\\\\\mathcal{Y}}}\; -\mathrm{tr}(\mathcal{Q}_0)$$
+$$\min_{\substack{\mathcal{S}=\mathcal{S}^H>0\\\\\mathcal{Y}}}\; -\mathrm{tr}(\mathcal{S}_0)$$
 $$\text{s.t.}\quad\begin{bmatrix}
 \mathcal{A}\mathcal{S} + \mathcal{BY} + (\mathcal{A}\mathcal{S}+\mathcal{BY})^\top - \dot{\mathcal{S}} & \mathcal{S} & \mathcal{Y}^H \\\\
 \mathcal{S} & -\mathcal{Q}^{-1} & 0 \\\\
@@ -127,14 +127,14 @@ Minimises the $H_2$ norm of the periodic closed-loop from disturbance $w$ to per
 
 ### Mathematical formulation
 
-$$\min_{\substack{P>0,\;\gamma}}\;\gamma$$
-$$\text{s.t.}\quad P > 0,\quad
+$$\min_{\substack{\mathcal{P}>0,\;\gamma}}\;\gamma$$
+$$\text{s.t.}\quad \mathcal{P} > 0,\quad
 \begin{bmatrix}
--(A^\top P + PA + \dot P + C^\top C) & PB \\\\
-B^\top P & \gamma I
+-(\mathcal{A}^H \mathcal{P} + \mathcal{P}\mathcal{A} + \dot{\mathcal{P}} + \mathcal{C}^H \mathcal{C}) & \mathcal{P}\mathcal{B} \\\\
+\mathcal{B}^H \mathcal{P} & \gamma I
 \end{bmatrix}\!\geq 0$$
 
-where $\dot P = NP - PN$ with the Hankel correction terms.
+where $\dot{\mathcal{P}} = \mathcal{N}\mathcal{P} - \mathcal{P}\mathcal{N}$ with the Hankel correction terms.
 
 ### Template
 
@@ -202,9 +202,9 @@ end
 ## 4. Periodic Riccati LMI (Bounded-Real-Lemma style)
 
 Solves the **periodic algebraic Riccati inequality** in LMI form:
-$$A^\top P + PA + Q - (PB + N^\top)R^{-1}(B^\top P + N) \geq 0$$
+$$\mathcal{A}^H \mathcal{P} + \mathcal{P}\mathcal{A} + \dot{\mathcal{P}} + \mathcal{Q} - (\mathcal{P}\mathcal{B} + \mathcal{N}_c^H)\mathcal{R}^{-1}(\mathcal{B}^H \mathcal{P} + \mathcal{N}_c) \geq 0$$
 
-via its equivalent Schur complement, with Hankel correction terms for accuracy.
+via its equivalent Schur complement, with Hankel correction terms for accuracy. Here $\mathcal{N}_c$ is a cross-coupling term (often zero).
 
 ### Template
 
@@ -265,10 +265,10 @@ end
 
 | Template | Problem | Decision vars | Method |
 |:---|:---|:---|:---|
-| §1 Schur LQR | Periodic LQR | $Q, Y$ (YALMIP) | Schur-complement LMI |
+| §1 Schur LQR | Periodic LQR | $\mathcal{S}, \mathcal{Y}$ (YALMIP) | Schur-complement LMI |
 | §2 Iterative Riccati | Periodic LQR | $S, K$ (numeric) | Lyapunov fixed-point |
-| §3 H₂ | H₂ norm minimisation | $P, \gamma$ (YALMIP) | Bounded-Real LMI |
-| §4 Riccati LMI | General Riccati | $P$ (YALMIP) | Schur Riccati LMI |
+| §3 H₂ | H₂ norm minimisation | $\mathcal{P}, \gamma$ (YALMIP) | Bounded-Real LMI |
+| §4 Riccati LMI | General Riccati | $\mathcal{P}$ (YALMIP) | Schur Riccati LMI |
 
 > [!TIP]
 > Start with the **iterative Riccati** (§2) for a quick baseline; switch to the **Schur LQR LMI** (§1) or **H₂** (§3) when you need to add structural or polytopic constraints.
