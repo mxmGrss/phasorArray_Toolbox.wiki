@@ -263,7 +263,7 @@ Using the S-procedure on the Lyapunov function $V = x^H P x$ with the supply rat
 
 $$\begin{bmatrix} A^H P + PA + \beta  C^H DC & PB \\\\ B^H P & -D \end{bmatrix} < 0$$
 
-The largest feasible $\beta^*$ gives the robustness margin $\|\Delta\|_{\max} = \sqrt{\beta^*}$.
+The largest feasible $`\beta^*`$ gives the robustness margin $`\|\Delta\|_{\max} = \sqrt{\beta^*}`$.
 
 **D-scaling must commute with $\Delta$**: $D\Delta = \Delta D$.
 - $\Delta = \delta I$ (scalar): $D$ is **free** (any Hermitian positive definite).
