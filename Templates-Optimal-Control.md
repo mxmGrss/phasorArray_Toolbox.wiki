@@ -15,10 +15,10 @@ with the change of variable $Y = KQ$ avoiding the bilinear term.
 
 ### Mathematical formulation
 
-$$\min_{\substack{Q(\theta)=Q^\top(\theta)>0\\Y(\theta)}}\; -\mathrm{tr}(Q_0)$$
+$$\min_{\substack{Q(\theta)=Q^\top(\theta)>0\\\\Y(\theta)}}\; -\mathrm{tr}(Q_0)$$
 $$\text{s.t.}\quad\begin{bmatrix}
-AQ + BY + (AQ+BY)^\top - \dot Q & Q & Y^\top \\
-Q & -\mathcal{Q}^{-1} & 0 \\
+AQ + BY + (AQ+BY)^\top - \dot Q & Q & Y^\top \\\\
+Q & -\mathcal{Q}^{-1} & 0 \\\\
 Y & 0 & -\mathcal{R}^{-1}
 \end{bmatrix}\!\!\leq 0$$
 
@@ -130,7 +130,7 @@ Minimises the $H_2$ norm of the periodic closed-loop from disturbance $w$ to per
 $$\min_{\substack{P>0,\;\gamma}}\;\gamma$$
 $$\text{s.t.}\quad P > 0,\quad
 \begin{bmatrix}
--(A^\top P + PA + \dot P + C^\top C) & PB \\
+-(A^\top P + PA + \dot P + C^\top C) & PB \\\\
 B^\top P & \gamma I
 \end{bmatrix}\!\geq 0$$
 
