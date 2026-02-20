@@ -2,6 +2,12 @@
 
 Copy-pasteable templates for optimal periodic state-feedback design using the **PhasorArray** toolbox and YALMIP.
 
+**Contents**
+1. [Periodic LQR — Schur-Complement LMI](#1-periodic-lqr--schur-complement-lmi)
+2. [Periodic LQR — Iterative Riccati](#2-periodic-lqr--iterative-riccati-richarmonicklein)
+3. [H₂ Optimal Control — LMI](#3-h₂-optimal-control--lmi)
+4. [Periodic Riccati LMI](#4-periodic-riccati-lmi-bounded-real-lemma-style)
+
 > [!NOTE]
 > Every template assumes YALMIP and an SDP solver (e.g. MOSEK) are installed. See [Interfacing with YALMIP](Interfacing-with-YALMIP) for setup details.
 

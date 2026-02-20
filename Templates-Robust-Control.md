@@ -2,6 +2,12 @@
 
 Templates for robust stability analysis and gain-scheduled synthesis of periodic systems under parameter uncertainty, using the **PhasorArray** toolbox and YALMIP.
 
+**Contents**
+1. [Polytopic Stability](#1-polytopic-stability-ispolystable)
+2. [Polytopic LQR Synthesis](#2-polytopic-lqr-synthesis)
+3. [Polytopic H₂ Synthesis](#3-polytopic-h₂-synthesis)
+4. [μ-Analysis (Structured Singular Value)](#4-μ-analysis-structured-singular-value)
+
 > [!NOTE]
 > These templates target **frequency-affine** (Linear Time-Periodic with varying period) systems of the form:
 > $$\dot X = \bigl(A_0(\theta) + \omega  A_1(\theta) - \omega  N\bigr) X + B(\theta)  U$$
@@ -272,8 +278,9 @@ The largest feasible $`\beta^*`$ gives the robustness margin $`\|\Delta\|_{\max}
 
 ### Multiplicative uncertainty (template below)
 
-The template implements the special case $B = I$, $C = A$ (multiplicative perturbation on the plant):
-$$\dot x = Ax + w, \quad z = Ax, \quad w = \delta  z$$
+The template implements the special case $B = A$, $C = I$ (multiplicative perturbation on the plant):
+
+$$\begin{cases} \dot x = Ax + Aw, \\\\ z = x, \\\\ w = \delta\, z\end{cases}$$
 i.e. $\dot x = (1+\delta)Ax$. Since $\delta$ is scalar, $D$ is free.
 
 ### Harmonic-domain extension

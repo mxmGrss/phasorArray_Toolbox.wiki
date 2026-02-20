@@ -2,6 +2,11 @@
 
 Templates for state estimation in periodic systems — the **dual** of the control templates in [Optimal Control](Templates-Optimal-Control). All methods exploit the observation that the observer design swaps the roles of $A \leftrightarrow A^\top$, $B \leftrightarrow C^\top$, and $Q \leftrightarrow V$ (process ↔ measurement noise).
 
+**Contents**
+1. [Periodic Kalman Filter (LMI)](#1-periodic-kalman-filter-lmi)
+2. [Periodic Observer via Iterative Riccati](#2-periodic-observer-via-iterative-riccati-dual-richarmonicklein)
+3. [H₂ Observer (Dual of H₂ Control)](#3-h₂-observer-dual-of-h₂-control)
+
 > [!NOTE]
 > Every template assumes YALMIP and an SDP solver (e.g. MOSEK) are installed. See [Interfacing with YALMIP](Interfacing-with-YALMIP) for setup details.
 
