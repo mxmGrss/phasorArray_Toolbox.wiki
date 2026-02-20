@@ -38,5 +38,15 @@ Ready-to-use MATLAB templates for common periodic control and analysis tasks. Ea
 | 3 | Polytopic LQR synthesis | Frequency-affine LMI over speed range |
 | 4 | Closed-loop LPV simulation | `PhasorSS.setLPV` with $\theta = x_\text{end}$ |
 
+### [AC/DC Converter Example](Templates-ACDC-Converter-Example)
+| § | Template | Method |
+|:-:|:---|:---|
+| 1 | Converter model in abc frame | Bilinear average model with Laplacian $C_{33}$ |
+| 2 | Multi-frequency dq transforms & output selection | Generalized Park $T_k$ at order $k$, unified output $\mathcal{C}$ |
+| 3 | Harmonic equilibrium & setpoint | dq steady-state → abc phasor setpoint |
+| 4 | Stabilizing harmonic state feedback | Lyapunov equation, $D = D^e - H_1 G^* P \overline{X}$ |
+| 5 | Integral actions & harmonic rejection | Forwarding + pure integrators ($O = 0$) via $T_k$ in $C(t)$ |
+| 6 | Time-domain control & simulation | Coincidence condition, ODE45 simulation |
+
 ---
 [Return to Home](Home)

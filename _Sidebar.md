@@ -18,3 +18,4 @@
     *   [Robust Control](Templates-Robust-Control)
     *   [Periodic Observers](Templates-Periodic-Observer)
     *   [SPMSM Example](Templates-SPMSM-Example)
+    *   [AC/DC Converter Example](Templates-ACDC-Converter-Example)
