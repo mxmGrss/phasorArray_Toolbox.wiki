@@ -17,3 +17,4 @@
     *   [Optimal Control](Templates-Optimal-Control)
     *   [Robust Control](Templates-Robust-Control)
     *   [Periodic Observers](Templates-Periodic-Observer)
+    *   [SPMSM Example](Templates-SPMSM-Example)
