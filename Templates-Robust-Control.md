@@ -76,10 +76,10 @@ Synthesises a periodic gain $K(\theta)$ stabilising the system over the entire f
 
 ### Mathematical formulation
 
-$$\min_{\substack{P>0,\;Y}}\; \gamma + \operatorname{tr}(QP) + \operatorname{tr}(X)$$
+$$\min_{\substack{P>0,\;Y}}\; \gamma + \mathrm{tr}(QP) + \mathrm{tr}(X)$$
 
 $$\text{s.t.}\quad P > 0, \quad
-\begin{bmatrix}X & R^{1/2}Y \\ Y^\top R^{1/2} & P\end{bmatrix} \geq 0$$
+\begin{bmatrix}X & R^{1/2}Y \\\\ Y^\top R^{1/2} & P\end{bmatrix} \geq 0$$
 
 For each vertex $\omega_i$:
 $$[A]_i P + P [A]_i^\top - [B]_i Y - Y^\top [B]_i^\top + D_w D_w^\top < 0$$
@@ -187,11 +187,11 @@ Extends the LQR template to minimise the $H_2$ norm of $w \to z$ over the freque
 
 ### Mathematical formulation
 
-$$\min_{\substack{P>0,\;Y,\;W}}\; \operatorname{tr}(W_0)$$
+$$\min_{\substack{P>0,\;Y,\;W}}\; \mathrm{tr}(W_0)$$
 
 For each vertex $\omega_i$:
 $$[A]_i P + P [A]_i^\top - [B]_i Y - Y^\top [B]_i^\top + B_w B_w^\top < 0$$
-$$\begin{bmatrix}W & [C]_i P - [D]_i Y \\ ([C]_i P - [D]_i Y)^\top & P\end{bmatrix} \geq 0$$
+$$\begin{bmatrix}W & [C]_i P - [D]_i Y \\\\ ([C]_i P - [D]_i Y)^\top & P\end{bmatrix} \geq 0$$
 
 ### Template
 
