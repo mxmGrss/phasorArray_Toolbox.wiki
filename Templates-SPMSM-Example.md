@@ -76,7 +76,7 @@ B = B_ab0w{[1 2 4], [1 2]};      % 3×2 PhasorArray
 
 ## 2. Augmented system with integral action
 
-To track a speed reference $\omega^*$, add an integral state $z = \int (\omega - \omega^*)\,\mathrm dt$.
+To track a speed reference $`\omega^*`$, add an integral state $`z = \int (\omega - \omega^*)\,\mathrm dt`$.
 
 The augmented state is $\tilde x = [i_\alpha,\;i_\beta,\;\omega_m,\;z]^T$ with:
 
