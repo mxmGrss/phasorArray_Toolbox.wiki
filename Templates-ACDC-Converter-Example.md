@@ -10,10 +10,9 @@ End-to-end template: model a three-phase grid-tied AC/DC converter in the abc fr
 5. [Integral actions & harmonic rejection](#5-integral-actions--harmonic-rejection)
 6. [Time-domain control & simulation](#6-time-domain-control--simulation)
 
-> [!NOTE]
-> This template requires the **PhasorArray Toolbox** (R2021b+).
-> The control design uses `Lyap_Harmonique` (Lyapunov) and `Sylv_harmonique` (Sylvester) solvers from `Fonctions/pArrayBasicOperations/`.
-> References: [TCST — Grosso et al. 2024](https://doi.org/10.1109/TCST.2024.XXXXXXX), [IECON — Grosso et al. 2023](https://doi.org/10.1109/IECON.2023.XXXXXXX).
+> **References:**
+> [TCST — Grosso et al. 2025](https://doi.org/10.1109/TCST.2024.3520460),
+> [IECON — Grosso et al. 2024](https://doi.org/10.1109/IECON55916.2024.10905153).
 
 ---
 
