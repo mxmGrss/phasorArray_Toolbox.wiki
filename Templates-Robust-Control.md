@@ -246,37 +246,45 @@ end
 
 ## 4. μ-Analysis (Structured Singular Value)
 
-Given the frequency-affine periodic system
-$$\dot X = \bigl(A_0(\theta) + \omega A_1(\theta)\bigr)X, \qquad \omega \in [\omega_{\min}, \omega_{\max}]$$
-where $A_0$ captures the periodic dynamics and $A_1$ the frequency-sensitive part, **how much can $A_1$ be amplified before the system loses stability?**
+Quantifies the **multiplicative robustness margin** of the frequency-affine periodic system
+$$\dot x = \bigl(A_0(\theta) + \omega\,A_1(\theta)\bigr)x, \qquad \omega \in [\omega_{\min},\,\omega_{\max}]$$
+against an unknown scalar perturbation $\delta$:
+$$\dot x = (1+\delta)\bigl(A_0(\theta) + \omega\,A_1(\theta)\bigr)x$$
 
-Formally, find the largest scalar $\beta^*$ such that $\dot X = (A_0 + \beta \omega A_1 - \omega N)X$ remains stable for every $\omega$ in the polytope.
+Here $\omega$ is a **known scheduling parameter** (vertices of the polytope), while $\delta$ is the **uncertainty**. The two must not be confused.
 
-- $\beta^* > 1$: the system tolerates more frequency-dependent uncertainty than the nominal $A_1$ — **robust**.
-- $\beta^* < 1$: the nominal $A_1$ is already too large — **marginally stable**.
-- The value $\gamma = \sqrt{\beta^*}$ gives a harmonic-domain analogue of the structured singular value.
+### Background: standard finite-dimensional S-procedure
 
-### Mathematical formulation
+For a known LTI system $\dot x = Ax$ with multiplicative uncertainty $(1+\delta)A$, the perturbed dynamics reads $\dot x = Ax + w$ with feedback $z = Ax$, $w = \delta\,z$. By the **S-procedure** with D-scaling, for all $|\delta|^2 \leq \beta$ stability is guaranteed if $\exists\, P > 0,\; D > 0$:
 
-For a given $\beta$, the feasibility LMI with **D-scaling** reads: find $\mathcal{P} = \mathcal{P}^H > 0$, $\mathcal{D} = \mathcal{D}^H > 0$ such that for each vertex $\omega_i$:
+$$\begin{bmatrix} A^H P + PA + \beta\,D & PA^H \\\\ AP & -D \end{bmatrix} < 0$$
+
+The largest feasible $\beta^*$ gives the robustness margin $|\delta|_{\max} = \sqrt{\beta^*}$.
+
+### Harmonic-domain extension
+
+At each polytope vertex $\omega_i$, the lifted nominal dynamics is $\mathcal{A}_i = \mathcal{T}_{tb}(A_i) - \omega_i\mathcal{N}$ with $A_i = A_0 + \omega_i A_1$. The multiplicative uncertainty acts on the **plant** $A_i(\theta)$ (not on the derivative operator $\mathcal{N}$), so the uncertainty channel output is $\hat{\mathcal{A}}_i = \mathcal{T}_{tb}(A_i)$ (without $\mathcal{N}$).
+
+Find the largest $\beta$ such that $\exists\;\mathcal{P} = \mathcal{P}^H > 0,\;\mathcal{D} = \mathcal{D}^H > 0$, for every vertex $\omega_i$:
 
 $$\begin{bmatrix}
-\mathcal{A}_i \mathcal{P} + \mathcal{P}\mathcal{A}_i^H + \beta \mathcal{D} & \mathcal{P}\mathcal{A}_0^H \\\\
-\mathcal{A}_0 \mathcal{P} & -\mathcal{D}
+\mathcal{A}_i \mathcal{P} + \mathcal{P}\mathcal{A}_i^H + \beta\,\mathcal{D} & \mathcal{P}\hat{\mathcal{A}}_i^H \\\\
+\hat{\mathcal{A}}_i \mathcal{P} & -\mathcal{D}
 \end{bmatrix} \leq 0$$
 
-where $`\mathcal{A}_i = \mathcal{T}_{tb}(A_0 + \omega_i A_1) - \omega_i\mathcal{N}$`$ is the lifted dynamics at vertex $i$, and $$`\mathcal{A}_0 = \mathcal{T}_{tb}(A_0)`$ is the nominal part.
+By Schur complement this is equivalent to:
+$$\mathcal{A}_i \mathcal{P} + \mathcal{P}\mathcal{A}_i^H + \beta\,\mathcal{D} + \mathcal{P}\hat{\mathcal{A}}_i^H\,\mathcal{D}^{-1}\,\hat{\mathcal{A}}_i\mathcal{P} \leq 0$$
 
-By Schur complement, this is equivalent to:
-$$\mathcal{A}_i \mathcal{P} + \mathcal{P}\mathcal{A}_i^H + \beta \mathcal{D} + \mathcal{P}\mathcal{A}_0^H \mathcal{D}^{-1} \mathcal{A}_0\mathcal{P} \leq 0$$
+- $\sqrt{\beta^*} > 1$: the system tolerates multiplicative perturbations exceeding 100 % of the dynamics — **robust**.
+- $\sqrt{\beta^*} < 1$: the robustness margin is less than unity — **fragile**.
 
-The periodic D-scaling $\mathcal{D}(\theta)$ parametrises the trade-off between Lyapunov decay and the nominal coupling penalty. $\beta^*$ is found by **bisection**: expand $\beta$ until infeasible, then binary-search.
+$\beta^*$ is found by **bisection**: double $\beta$ until infeasible, then binary-search.
 
 ### Template
 
 ```matlab
 %% ── μ-Analysis via Bisection ────────────────────────────────────────────
-%  A(t, ω) = A₀(θ) + ω A₁(θ) − ω N      ω ∈ [ωmin, ωmax]
+%  Multiplicative uncertainty: (1+δ)(A₀(θ) + ω A₁(θ)),  ω ∈ [ωmin, ωmax]
 
 %% 0. Problem data (replace with your system)
 nx = 3;  ha = 3;
@@ -294,23 +302,25 @@ PTB = P.T_tb(hlmi);
 DTB = D.T_tb(hlmi);
 
 %% 2. Build parametric LMI blocks (function of β)
-LMI_blocks = cell(2,1);   % one per vertex
-D_blocks   = cell(2,1);
+LMI_nom  = cell(2,1);   % nominal Lyapunov + uncertainty coupling
+D_beta   = cell(2,1);   % β·D contribution
 
 for i = 1:2
     omega_i = omega_bornes(i);
     T_i     = 2*pi / omega_i;
-    Ai      = A0 + omega_i * A1;
-    Ni      = A0;     % "nominal" part for uncertainty structure
+    Ai      = A0 + omega_i * A1;       % full plant at vertex
+    Ni      = N_tb(nx, hlmi, T_i);
 
-    AiP_TB = (Ai * P).T_tb(hlmi) - N_tb(nx, hlmi, T_i) * PTB;
-    NiP_TB = (Ni * P).T_tb(hlmi);
+    % Nominal closed-loop: A_i P and derivative NP-PN
+    AiP  = (Ai * P).T_tb(hlmi) - Ni * PTB;   % = (A_i,T − ωN)·P
+    % Uncertainty channel: plant Toeplitz (without N)
+    AiP_plant = (Ai * P).T_tb(hlmi);          % = T_tb(Ai·P)
 
-    LMI_blocks{i} = [AiP_TB + AiP_TB', NiP_TB'; NiP_TB, -DTB];
-    D_blocks{i}   = [DTB, zeros(size(AiP_TB)); zeros(size(AiP_TB)), zeros(size(DTB))];
+    LMI_nom{i}  = [AiP + AiP',  AiP_plant'; AiP_plant, -DTB];
+    D_beta{i}   = blkdiag(DTB, zeros(size(DTB)));
 end
 
-%% 3. Bisection
+%% 3. Bisection on β  (max |δ|² ≤ β)
 tol = 0.01;
 beta_lo = 0;  beta_hi = 1;
 ops = sdpsettings('solver', 'mosek', 'verbose', 0);
@@ -319,8 +329,8 @@ ops = sdpsettings('solver', 'mosek', 'verbose', 0);
 beta_cur = beta_hi;
 while true
     F = [PTB >= 1e-12*eye(size(PTB)); DTB >= 1e-12*eye(size(DTB)); ...
-         LMI_blocks{1} <= -beta_cur * D_blocks{1}; ...
-         LMI_blocks{2} <= -beta_cur * D_blocks{2}];
+         LMI_nom{1} + beta_cur * D_beta{1} <= 0; ...
+         LMI_nom{2} + beta_cur * D_beta{2} <= 0];
     s = optimize(F, [], ops);
     if s.problem ~= 0 || beta_hi > 1e6, break; end
     beta_hi = beta_hi * 2;  beta_cur = beta_hi;
@@ -331,8 +341,8 @@ beta_star = 0;
 while (beta_hi - beta_lo) > tol
     beta_mid = (beta_hi + beta_lo) / 2;
     F = [PTB >= 1e-12*eye(size(PTB)); DTB >= 1e-12*eye(size(DTB)); ...
-         LMI_blocks{1} <= -beta_mid * D_blocks{1}; ...
-         LMI_blocks{2} <= -beta_mid * D_blocks{2}];
+         LMI_nom{1} + beta_mid * D_beta{1} <= 0; ...
+         LMI_nom{2} + beta_mid * D_beta{2} <= 0];
     s = optimize(F, [], ops);
     if s.problem == 0
         beta_lo   = beta_mid;
@@ -342,7 +352,7 @@ while (beta_hi - beta_lo) > tol
     end
 end
 
-fprintf('Max admissible scaling: β* = %.4f  (γ = √β = %.4f)\n', beta_star, sqrt(beta_star));
+fprintf('Robustness margin: |δ|_max = √β* = %.4f  (β* = %.4f)\n', sqrt(beta_star), beta_star);
 ```
 
 
