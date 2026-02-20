@@ -10,7 +10,7 @@ Copy-pasteable templates for optimal periodic state-feedback design using the **
 ## 1. Periodic LQR — Schur-Complement LMI
 
 Stabilising state-feedback $u = K(\theta)x$ minimising a periodic LQ cost
-$$J = \int_0^\infty \bigl(x^\top Q(t)\,x + u^\top R(t)\,u\bigr)\mathrm{d}t$$
+$$J = \int_0^\infty \bigl(x^\top Q(t) x + u^\top R(t) u\bigr)\mathrm{d}t$$
 with the change of variable $Y = KQ$ avoiding the bilinear term.
 
 ### Mathematical formulation
