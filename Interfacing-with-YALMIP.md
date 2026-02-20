@@ -4,7 +4,7 @@
 
 The PhasorArray Toolbox integrates with **[YALMIP](https://yalmip.github.io/)** to solve **Linear Matrix Inequality (LMI)** problems directly on periodic systems. The idea is simple:
 
-1. **Declare** periodic decision variables (e.g., a Lyapunov matrix $P(t)$) as `PhasorArray` objects whose coefficients are YALMIP `sdpvar`.
+1. **Declare** periodic decision variables (e.g., a Lyapunov matrix $`P(t)`$) as `PhasorArray` objects whose coefficients are YALMIP `sdpvar`.
 2. **Build** constraints using the same arithmetic (`+`, `*`, `'`, `.d(T)`) as for numeric `PhasorArray` objects.
 3. **Lift** periodic inequalities into static LMIs via the Toeplitz-Block formalism (`.T_tb(h)`).
 4. **Solve** with a standard SDP solver (MOSEK, SeDuMi, SDPT3).
@@ -42,7 +42,7 @@ P_opt = sdpval(P);     % PhasorArray of double
 plot(P_opt, T);         % visualize P(t) over one period
 ```
 
-This workflow is the backbone for stability analysis, $H_2$/$H_\infty$ synthesis, and observer design — all detailed in the [Templates](Templates) section.
+This workflow is the backbone for stability analysis, $`H_2`$/$`H_\infty`$ synthesis, and observer design — all detailed in the [Templates](Templates) section.
 
 ---
 
@@ -232,7 +232,7 @@ If every $A_k$ belongs to a matrix subspace (symmetric, diagonal, Toeplitz, …)
 | Diagonal | Complex diagonal |
 
 <details>
-<summary><b>Advanced: Making $A(t)$ pointwise Hermitian ($A(t) = A^H(t)$)</b></summary>
+<summary><b>Advanced: Making $`A(t)`$ pointwise Hermitian ($`A(t) = A^H(t)`$)</b></summary>
 
 For $A(t) = A^H(t)$, the phasors must satisfy $A_{-k} = A_k^H$.
 
