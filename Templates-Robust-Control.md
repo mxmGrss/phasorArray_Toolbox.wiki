@@ -256,7 +256,8 @@ Here $\omega$ is a **known scheduling parameter** (vertices of the polytope), wh
 ### Background: general S-procedure with D-scaling
 
 Consider the uncertain interconnection:
-$$\begin{case}\dot x = Ax + Bw, \\\\ z = Cx, \\\\ w = \Delta  z, \\\\ \|\Delta\|^2 \leq \beta\end{case}$$
+
+$$\begin{cases}\dot x = Ax + Bw, \\\\ z = Cx, \\\\ w = \Delta  z, \\\\ \|\Delta\|^2 \leq \beta\end{cases}$$
 
 Using the S-procedure on the Lyapunov function $V = x^H P x$ with the supply rate $\beta  z^H D z - w^H D w \geq 0$, stability is guaranteed if $\exists\;P > 0,\;D > 0$:
 
