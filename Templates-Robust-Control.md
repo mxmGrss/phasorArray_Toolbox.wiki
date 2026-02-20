@@ -262,11 +262,11 @@ Formally, find the largest scalar $\beta^*$ such that $\dot X = (A_0 + \beta\,\o
 For a given $\beta$, the feasibility LMI with **D-scaling** reads: find $\mathcal{P} = \mathcal{P}^H > 0$, $\mathcal{D} = \mathcal{D}^H > 0$ such that for each vertex $\omega_i$:
 
 $$\begin{bmatrix}
-\mathcal{A}_i \mathcal{P} + \mathcal{P}\mathcal{A}_i^H + \beta\,\mathcal{D} & \mathcal{P}\mathcal{A}_0^H \\
+\mathcal{A}_i \mathcal{P} + \mathcal{P}\mathcal{A}_i^H + \beta \mathcal{D} & \mathcal{P}\mathcal{A}_0^H \\\\
 \mathcal{A}_0 \mathcal{P} & -\mathcal{D}
 \end{bmatrix} \leq 0$$
 
-where $\mathcal{A}_i = \mathcal{T}_{tb}(A_0 + \omega_i A_1) - \omega_i\mathcal{N}$ is the lifted dynamics at vertex $i$, and $\mathcal{A}_0 = \mathcal{T}_{tb}(A_0)$ is the nominal part.
+where $`\mathcal{A}_i = \mathcal{T}_{tb}(A_0 + \omega_i A_1) - \omega_i\mathcal{N}$`$ is the lifted dynamics at vertex $i$, and $$`\mathcal{A}_0 = \mathcal{T}_{tb}(A_0)$`$ is the nominal part.
 
 By Schur complement, this is equivalent to:
 $$\mathcal{A}_i \mathcal{P} + \mathcal{P}\mathcal{A}_i^H + \beta\,\mathcal{D} + \mathcal{P}\mathcal{A}_0^H\,\mathcal{D}^{-1}\,\mathcal{A}_0\mathcal{P} \leq 0$$
