@@ -281,10 +281,11 @@ The largest feasible $`\beta^*`$ gives the robustness margin $`\|\Delta\|_{\max}
 
 ### Multiplicative uncertainty (template below)
 
-The template implements the special case $B = A$, $C = I$ (multiplicative perturbation on the plant):
+The template implements the special case $`B = A`$, $`C = I`$ (multiplicative perturbation on the plant):
 
 $$\begin{cases} \dot x = Ax + Aw, \\\\ z = x, \\\\ w = \delta\, z\end{cases}$$
-i.e. $\dot x = (1+\delta)Ax$. Since $\delta$ is scalar, $D$ is free.
+
+i.e. $`\dot x = (1+\delta)Ax`$. Since $`\delta`$ is scalar, $D$ is free.
 
 ### Harmonic-domain extension
 
