@@ -15,14 +15,14 @@ with the change of variable $Y = KQ$ avoiding the bilinear term.
 
 ### Mathematical formulation
 
-$$\min_{\substack{Q(\theta)=Q^\top(\theta)>0\\Y(\theta)}}\; -\operatorname{tr}(Q_0)$$
+$$\min_{\substack{Q(\theta)=Q^\top(\theta)>0\\Y(\theta)}}\; -\mathrm{tr}(Q_0)$$
 $$\text{s.t.}\quad\begin{bmatrix}
 AQ + BY + (AQ+BY)^\top - \dot Q & Q & Y^\top \\
 Q & -\mathcal{Q}^{-1} & 0 \\
 Y & 0 & -\mathcal{R}^{-1}
 \end{bmatrix}\!\!\leq 0$$
 
-where $\dot Q = NQ - QN$ with $N = I_n \otimes \operatorname{diag}(j k\omega)$.
+where $\dot Q = NQ - QN$ with $N = I_n \otimes \mathrm{diag}(j k\omega)$.
 
 ### Template
 
