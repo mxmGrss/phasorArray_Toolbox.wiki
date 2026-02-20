@@ -12,7 +12,7 @@ Ready-to-use MATLAB templates for common periodic control and analysis tasks. Ea
 |:-:|:---|:---|
 | 1 | Periodic LQR (Schur LMI) | Change-of-variable $Y = KQ$, Schur complement |
 | 2 | Periodic LQR (iterative Riccati) | `RicHarmonicKlein` — Lyapunov fixed-point |
-| 3 | H₂ optimal control | Bounded-Real LMI with Hankel corrections |
+| 3 | H₂ optimal control | Bounded-Real LMI |
 | 4 | Periodic Riccati LMI | Schur form of the algebraic Riccati inequality |
 
 ### [Robust Control](Templates-Robust-Control)
@@ -29,6 +29,14 @@ Ready-to-use MATLAB templates for common periodic control and analysis tasks. Ea
 | 1 | Periodic Kalman filter (LMI) | Dual Schur-complement of LQR |
 | 2 | Iterative Riccati observer | Dual `RicHarmonicKlein` |
 | 3 | H₂ observer | Dual H₂ LMI for optimal noise rejection |
+
+### [SPMSM End-to-End Example](Templates-SPMSM-Example)
+| § | Template | Method |
+|:-:|:---|:---|
+| 1 | Motor model in αβ frame | Concordia transform, multi-harmonic back-EMF |
+| 2 | Augmented system (integral action) | Speed tracking with integrator state |
+| 3 | Polytopic LQR synthesis | Frequency-affine LMI over speed range |
+| 4 | Closed-loop LPV simulation | `PhasorSS.setLPV` with $\theta = x_\text{end}$ |
 
 ---
 [Return to Home](Home)
