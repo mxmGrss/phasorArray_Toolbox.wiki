@@ -253,13 +253,27 @@ $$\dot x = (1+\delta)\bigl(A_0(\theta) + \omega  A_1(\theta)\bigr)x$$
 
 Here $\omega$ is a **known scheduling parameter** (vertices of the polytope), while $\delta$ is the **uncertainty**. The two must not be confused.
 
-### Background: standard finite-dimensional S-procedure
+### Background: general S-procedure with D-scaling
 
-For a known LTI system $\dot x = Ax$ with multiplicative uncertainty $(1+\delta)A$, the perturbed dynamics reads $\dot x = Ax + w$ with feedback $z = Ax$, $w = \delta  z$. By the **S-procedure** with D-scaling, for all $|\delta|^2 \leq \beta$ stability is guaranteed if $\exists   P > 0,\; D > 0$:
+Consider the uncertain interconnection:
+$$\dot x = Ax + Bw, \qquad z = Cx, \qquad w = \Delta\,z, \qquad \|\Delta\|^2 \leq \beta$$
 
-$$\begin{bmatrix} A^H P + PA + \beta  D & PA^H \\\\ AP & -D \end{bmatrix} < 0$$
+Using the S-procedure on the Lyapunov function $V = x^H P x$ with the supply rate $\beta\,z^H D z - w^H D w \geq 0$, stability is guaranteed if $\exists\;P > 0,\;D > 0$:
 
-The largest feasible $\beta^*$ gives the robustness margin $|\delta|_{\max} = \sqrt{\beta^*}$.
+$$\begin{bmatrix} A^H P + PA + \beta\,C^H DC & PB \\\\ B^H P & -D \end{bmatrix} < 0$$
+
+The largest feasible $\beta^*$ gives the robustness margin $\|\Delta\|_{\max} = \sqrt{\beta^*}$.
+
+**D-scaling must commute with $\Delta$**: $D\Delta = \Delta D$.
+- $\Delta = \delta I$ (scalar): $D$ is **free** (any Hermitian positive definite).
+- $\Delta = \mathrm{diag}(\delta_1 I_{n_1},\dots,\delta_k I_{n_k})$ (block-diagonal): $D = \mathrm{diag}(D_1,\dots,D_k)$, block-conformal.
+- $\Delta \in \mathbb{C}^{n\times n}$ (full): $D = d\,I$ (scalar), reducing to $H_\infty$ analysis.
+
+### Multiplicative uncertainty (template below)
+
+The template implements the special case $B = I$, $C = A$ (multiplicative perturbation on the plant):
+$$\dot x = Ax + w, \quad z = Ax, \quad w = \delta\,z$$
+i.e. $\dot x = (1+\delta)Ax$. Since $\delta$ is scalar, $D$ is free.
 
 ### Harmonic-domain extension
 
@@ -296,7 +310,7 @@ hP = 10;  hlmi = 10;
 
 %% 1. Decision variables
 P = PhasorArray.ndsdpvar(nx, nx, hP);
-D = PhasorArray.ndsdpvar(nx, nx, hP);
+D = PhasorArray.ndsdpvar(nx, nx, hP);   % D free (δ scalar ⇒ DΔ=ΔD for any D)
 
 PTB = P.T_tb(hlmi);
 DTB = D.T_tb(hlmi);
