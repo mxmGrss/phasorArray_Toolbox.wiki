@@ -232,7 +232,7 @@ If every $A_k$ belongs to a matrix subspace (symmetric, diagonal, Toeplitz, …)
 | Diagonal | Complex diagonal |
 
 <details>
-<summary><b>Advanced: Making $`A(t)`$ pointwise Hermitian ($`A(t) = A^H(t)`$)</b></summary>
+<summary><b>Advanced: Making </b>$A(t)$<b> pointwise Hermitian ( </b>$A(t) = A^H(t)$<b> )</b></summary>
 
 For $A(t) = A^H(t)$, the phasors must satisfy $A_{-k} = A_k^H$.
 
