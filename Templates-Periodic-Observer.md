@@ -185,25 +185,16 @@ P   = PhasorArray.ndsdpvar(nx, nx, hP);
 gam = PhasorArray.ndsdpvar(1, 1, 0) * eye(ny);
 
 PT  = P.T_tb(h);
-ATB = A.T_tb(h);
-CTB = C.T_tb(h);
-WT  = W.T_tb(h);
+N   = N_tb(nx, h, T);
 
-%% 2. Hankel decompositions
-[~, AJHm, AHp, ~]       = A.TBHankel(h);
-[~, AtJHm, AtHp, ~]      = TBHankel(A.', h);
-[PHpJ, PJHm, PHp, PHm]  = P.TBHankel(h);
-[~, CJHm, CHp, ~]        = C.TBHankel(h);
+%% 2. Dual H₂ LMI (products computed in PhasorArray domain before lifting)
+AP   = (A * P + P * A').T_tb(h);     % T_tb(A P + P A^H)
+Pdot = N * PT - PT * N;              % lifted d/dt P(t)
+PC   = (P * C').T_tb(h);             % T_tb(P C^H)
+WT   = W.T_tb(h);
 
-%% 3. Dual H₂ LMI
-%  F11: -(AP + PA' + Pdot + W)  (dual: A plays the same role, B→C')
-F11 = -(ATB*PT + PT*ATB' + ...
-        AHp*PHm' + PHp*AJHm + ...
-        AtJHm'*PHpJ + PJHm*(AtHp)' + ...
-        N_tb(A,h,T)*PT - PT*N_tb(A,h,T) + WT);
-
-%  F12: PC'
-F12 = PT*CTB' + PHp*(CJHm)' + PJHm*(CHp)';
+F11 = -(AP + Pdot + WT);
+F12 = PC;
 
 F = [PT >= 0, ...
      [F11,  F12; F12', -gam.T_tb(h)] <= 0];
@@ -236,7 +227,7 @@ end
 | §3 H₂ observer | Dual H₂ LMI | $\mathcal{P}, \gamma$ (YALMIP) | Optimal noise rejection |
 
 > [!TIP]
-> **Duality rule of thumb:** take any control template from the [Optimal Control](Templates-Optimal-Control) page and apply the substitutions $A \to A^\top$, $B \to C^\top$, $Q_\text{state} \to W_\text{process}$, $R_\text{control} \to V_\text{measurement}$ to get the corresponding observer.
+> **Duality rule of thumb:** take any control template from the [Optimal Control](Templates-Optimal-Control) page and apply the substitutions $A \to A^H$, $B \to C^H$, $Q_\text{state} \to W_\text{process}$, $R_\text{control} \to V_\text{measurement}$ to get the corresponding observer.
 
 ---
 

@@ -16,7 +16,7 @@ Tests whether a **common Lyapunov function** $P(\theta) > 0$ exists such that th
 ### Mathematical formulation
 
 $$\mathcal{P} = \mathcal{P}^H > 0$$
-$$\bigl(\mathcal{A}_0 + \omega_i \mathcal{A}_1\bigr)^\top \mathcal{P} + \mathcal{P} \bigl(\mathcal{A}_0 + \omega_i \mathcal{A}_1\bigr) + \omega_i\bigl(\mathcal{N} \mathcal{P} - \mathcal{P} \mathcal{N}\bigr) < 0 \qquad \forall\; i \in \{1,2\}$$
+$$\bigl(\mathcal{A}_0 + \omega_i \mathcal{A}_1\bigr)^H \mathcal{P} + \mathcal{P} \bigl(\mathcal{A}_0 + \omega_i \mathcal{A}_1\bigr) + \omega_i\bigl(\mathcal{N} \mathcal{P} - \mathcal{P} \mathcal{N}\bigr) < 0 \qquad \forall\; i \in \{1,2\}$$
 
 ### Template
 
@@ -112,40 +112,25 @@ X = PhasorArray.ndsdpvar(nu, nu, hP);
 
 sdpvar gam;
 
-YT  = Y.T_tb(hlmi);
-PTB = P.T_tb(hlmi);
-
-%% 2. Hankel decompositions
-[~, A0JHm, A0Hp, ~] = A0.TBHankel(hlmi);
-[~, A1JHm, A1Hp, ~] = A1.TBHankel(hlmi);
-[YHpJ, ~, ~, YHm]   = Y.TBHankel(hlmi);
-[PHpJ, ~, ~, PHm]   = P.TBHankel(hlmi);
-[~, B0JHm, B0Hp, ~] = B0.TBHankel(hlmi);
-[~, B1JHm, B1Hp, ~] = B1.TBHankel(hlmi);
-
-A0TB = A0.T_tb(hlmi);  A1TB = A1.T_tb(hlmi);
-B0TB = B0.T_tb(hlmi);  B1TB = B1.T_tb(hlmi);
+PTB  = P.T_tb(hlmi);
 DwTB = (Dw * Dw').T_tb(hlmi);
 
-%% 3. Stability LMI at each vertex
+%% 2. Stability LMI at each vertex (products computed before lifting)
 F = [PTB >= 1e-6 * eye(size(PTB))];
 
 for ii = 1:numel(omega_bornes)
     omega_i = omega_bornes(ii);
     T_i = 2*pi / omega_i;
+    Ni  = N_tb(nx, hlmi, T_i);
 
-    Almi   = A0TB + omega_i * A1TB - N_tb(A0, hlmi, T_i);
-    AHplmi = A0Hp + omega_i * A1Hp;
-    AJHlmi = A0JHm + omega_i * A1JHm;
+    Ai = A0 + omega_i * A1;
+    Bi = B0 + omega_i * B1;
 
-    Blmi   = B0TB + omega_i * B1TB;
-    BHplmi = B0Hp + omega_i * B1Hp;
-    BJHlmi = B0JHm + omega_i * B1JHm;
+    AiP  = (Ai * P).T_tb(hlmi);     % T_tb(Ai·P)
+    BiY  = (Bi * Y).T_tb(hlmi);     % T_tb(Bi·Y)
+    Pdot = Ni * PTB - PTB * Ni;      % lifted d/dt P(t)
 
-    G11 = Almi*PTB + AHplmi*PHm + AJHlmi*PHpJ;
-    G12 = Blmi*YT  + BHplmi*YHm + BJHlmi*YHpJ;
-
-    G1 = -G11 - G11' + G12 + G12' - DwTB;
+    G1 = -(AiP + AiP') + Pdot + (BiY + BiY') - DwTB;
 
     F = [F; G1 >= 1e-6 * eye(size(G1))];
 end
@@ -171,11 +156,7 @@ if sol.problem == 0
 end
 ```
 
-> [!TIP]
-> The PMSM companion project provides ready-made wrappers:
-> - `synthesisFrequencyAffineLMI` — polytopic LQR with energy penalties  
-> - `synthesisFrequencyAffineLMI_Pierre` — compact Schur form (fewer LMI blocks)  
-> - `synthesisFrequencyAffineLMI_H2` — H₂ with frequency-modulated performance outputs
+
 
 ---
 
@@ -219,44 +200,32 @@ Y = PhasorArray.ndsdpvar(nu, nx, hP, 'PhasorType', 'full');
 P = PhasorArray.ndsdpvar(nx, nx, hP);
 W = PhasorArray.ndsdpvar(ny, ny, hP);
 
-YT  = Y.T_tb(hlmi);  PTB = P.T_tb(hlmi);  WTB = W.T_tb(hlmi);
+PTB  = P.T_tb(hlmi);
+WTB  = W.T_tb(hlmi);
 BwTB = (Bw * Bw').T_tb(hlmi);
 
-%% 2. Hankel decompositions
-[~, A0JHm, A0Hp, ~] = A0.TBHankel(hlmi);
-[~, A1JHm, A1Hp, ~] = A1.TBHankel(hlmi);
-[YHpJ, ~, ~, YHm]   = Y.TBHankel(hlmi);
-[PHpJ, ~, ~, PHm]   = P.TBHankel(hlmi);
-[~, B0JHm, B0Hp, ~] = B0.TBHankel(hlmi);
-[~, B1JHm, B1Hp, ~] = B1.TBHankel(hlmi);
-
-A0TB = A0.T_tb(hlmi);  A1TB = A1.T_tb(hlmi);
-B0TB = B0.T_tb(hlmi);  B1TB = B1.T_tb(hlmi);
-
-%% 3. LMIs at each vertex
+%% 2. LMIs at each vertex (products computed before lifting)
 F = [PTB >= 1e-6 * eye(size(PTB))];
 
 for ii = 1:numel(omega_bornes)
     omega_i = omega_bornes(ii);
     T_i = 2*pi / omega_i;
+    Ni  = N_tb(nx, hlmi, T_i);
 
-    % Frequency-affine operators at vertex
-    Almi = A0TB + omega_i*A1TB - N_tb(A0, hlmi, T_i);
-    Blmi = B0TB + omega_i*B1TB;
-    Clmi = (C0 + omega_i*C1).T_tb(hlmi);   % or use spTB for sparse
-    Dlmi = (D0 + omega_i*D1).T_tb(hlmi);
+    Ai = A0 + omega_i * A1;
+    Bi = B0 + omega_i * B1;
+    Ci = C0 + omega_i * C1;
+    Di = D0 + omega_i * D1;
 
-    AHp = A0Hp + omega_i*A1Hp;    AJH = A0JHm + omega_i*A1JHm;
-    BHp = B0Hp + omega_i*B1Hp;    BJH = B0JHm + omega_i*B1JHm;
+    AiP  = (Ai * P).T_tb(hlmi);
+    BiY  = (Bi * Y).T_tb(hlmi);
+    Pdot = Ni * PTB - PTB * Ni;      % lifted d/dt P(t)
 
-    % Stability: [A]P + P[A]' - [B]Y - Y'[B]' + BwBw' < 0
-    G11 = Almi*PTB + AHp*PHm + AJH*PHpJ;
-    G12 = Blmi*YT  + BHp*YHm + BJH*YHpJ;
-    F = [F; -G11 - G11' + G12 + G12' - BwTB >= 1e-6*eye(size(PTB))];
+    % Stability: A P + P A^H - dot(P) - B Y - Y^H B^H + BwBw^H < 0
+    F = [F; -(AiP + AiP') + Pdot + (BiY + BiY') - BwTB >= 1e-6*eye(size(PTB))];
 
-    % H2 performance: [W, CP-DY; (CP-DY)', P] >= 0
-    %   (using simplified TB form — for higher accuracy use spTBHankel)
-    G21 = Clmi*PTB - Dlmi*YT;
+    % H₂ performance: [W, CP-DY; (CP-DY)^H, P] >= 0
+    G21 = (Ci * P - Di * Y).T_tb(hlmi);
     F = [F; [WTB, G21; G21', PTB] >= 1e-6*eye(size(WTB)+size(PTB))];
 end
 
@@ -376,8 +345,7 @@ end
 fprintf('Max admissible scaling: β* = %.4f  (γ = √β = %.4f)\n', beta_star, sqrt(beta_star));
 ```
 
-> [!TIP]
-> The PMSM companion project ships `muAnalisys(A0, 'A1', A1, 'omega_bornes', omega_bornes, 'hP', hP, 'hlmi', hlmi)` which encapsulates this bisection loop with warm-starting.
+
 
 ---
 

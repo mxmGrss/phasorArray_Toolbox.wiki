@@ -17,7 +17,7 @@ with the change of variable $Y = KQ$ avoiding the bilinear term.
 
 $$\min_{\substack{\mathcal{S}=\mathcal{S}^H>0\\\\\mathcal{Y}}}\; -\mathrm{tr}(\mathcal{S}_0)$$
 $$\text{s.t.}\quad\begin{bmatrix}
-\mathcal{A}\mathcal{S} + \mathcal{BY} + (\mathcal{A}\mathcal{S}+\mathcal{BY})^\top - \dot{\mathcal{S}} & \mathcal{S} & \mathcal{Y}^H \\\\
+\mathcal{A}\mathcal{S} + \mathcal{BY} + (\mathcal{A}\mathcal{S}+\mathcal{BY})^H - \dot{\mathcal{S}} & \mathcal{S} & \mathcal{Y}^H \\\\
 \mathcal{S} & -\mathcal{Q}^{-1} & 0 \\\\
 \mathcal{Y} & 0 & -\mathcal{R}^{-1}
 \end{bmatrix}\!\!\leq 0$$
@@ -134,7 +134,7 @@ $$\text{s.t.}\quad \mathcal{P} > 0,\quad
 \mathcal{B}^H \mathcal{P} & \gamma I
 \end{bmatrix}\!\geq 0$$
 
-where $\dot{\mathcal{P}} = \mathcal{N}\mathcal{P} - \mathcal{P}\mathcal{N}$ with the Hankel correction terms.
+where $\dot{\mathcal{P}} = \mathcal{N}\mathcal{P} - \mathcal{P}\mathcal{N}$ is the lifted representation of $\frac{\mathrm d}{\mathrm dt}P(t)$.
 
 ### Template
 
@@ -159,23 +159,16 @@ P   = PhasorArray.ndsdpvar(nx, nx, hP);
 gam = PhasorArray.ndsdpvar(1, 1, 0) * eye(nu);   % scalar γ·I
 
 PT  = P.T_tb(h);
-ATB = A.T_tb(h);
-BTB = B.T_tb(h);
-QT  = (C.' * C).T_tb(h);
+N   = N_tb(nx, h, T);
 
-%% 2. Hankel correction terms
-[~, A0JHm, A0Hp, ~]   = A.TBHankel(h);
-[~, AtJHm, AtHp, ~]    = TBHankel(A.', h);
-[PHpJ, PJHm, PHp, PHm] = P.TBHankel(h);
-[~, BJHm, BHp, ~]       = B.TBHankel(h);
+%% 2. Build H₂ LMI (products computed in PhasorArray domain before lifting)
+AP  = (A' * P + P * A).T_tb(h);     % T_tb(A^H P + P A)
+Pdot = N * PT - PT * N;              % lifted d/dt P(t)
+CtC  = (C' * C).T_tb(h);            % T_tb(C^H C)
+PB   = (P * B).T_tb(h);             % T_tb(P B)
 
-%% 3. Build H2 LMI
-F11 = -(ATB'*PT + PT*ATB + ...
-        AtHp*PHm + PHp*A0JHm' + ...                     % Hankel correction P←A
-        AtJHm*PHpJ + PJHm*(A0Hp+zeros(size(A0Hp)))' + ...  
-        N_tb(A, h, T)*PT - PT*N_tb(A, h, T) + QT);      % derivative + C'C
-
-F12 = PT*BTB + PHp*BJHm' + PJHm*BHp';                    % Hankel correction P←B
+F11 = -(AP + Pdot + CtC);
+F12 = PB;
 
 F = [PT >= 0, ...
      [F11,  F12; F12', -gam.T_tb(h)] <= 0];
@@ -204,7 +197,7 @@ end
 Solves the **periodic algebraic Riccati inequality** in LMI form:
 $$\mathcal{A}^H \mathcal{P} + \mathcal{P}\mathcal{A} + \dot{\mathcal{P}} + \mathcal{Q} - (\mathcal{P}\mathcal{B} + \mathcal{N}_c^H)\mathcal{R}^{-1}(\mathcal{B}^H \mathcal{P} + \mathcal{N}_c) \geq 0$$
 
-via its equivalent Schur complement, with Hankel correction terms for accuracy. Here $\mathcal{N}_c$ is a cross-coupling term (often zero).
+via its equivalent Schur complement. Here $\mathcal{N}_c$ is a cross-coupling term (often zero).
 
 ### Template
 
@@ -226,21 +219,15 @@ N_ric = PhasorArray(zeros(nu, nx));     % cross-term (often zero)
 %% 1. Decision variable
 P  = PhasorArray.ndsdpvar(nx, nx, hP, 'PhasorType', 'symmetric', 'real', true);
 PT = P.T_tb(h);
+N  = N_tb(nx, h, T);
 
-%% 2. Hankel decompositions
-ATB = A.T_tb(h);   BTB = B.T_tb(h);
-[~, AJHm, AHp, ~]       = A.TBHankel(h);
-[~, AtJHm, AtHp, ~]      = TBHankel(A.', h);
-[PHpJ, PJHm, PHp, PHm]  = P.TBHankel(h);
-[~, BJHm, BHp, ~]        = B.TBHankel(h);
+%% 2. Schur form of the Riccati inequality (products before lifting)
+AP    = (A' * P + P * A).T_tb(h);    % T_tb(A^H P + P A)
+Pdot  = N * PT - PT * N;              % lifted d/dt P(t)
+PB_Nc = (P * B).T_tb(h) + N_ric.T_tb(h)';   % T_tb(PB) + N_c^H
 
-%% 3. Schur form of the Riccati inequality
-F11 = ATB'*PT + PT*ATB + ...
-      AtHp*PHm + PHp*AHp' + ...
-      AtJHm*PHpJ + PJHm*AJHm' + ...
-      N_tb(A,h,T)*PT - PT*N_tb(A,h,T) + Q_ric.T_tb(h);
-
-F12 = PT*BTB + PHp*BJHm' + PJHm*BHp' + N_ric.T_tb(h)';
+F11 = AP + Pdot + Q_ric.T_tb(h);
+F12 = PB_Nc;
 F22 = R_ric.T_tb(h);
 
 F = [PT >= 0, ...
