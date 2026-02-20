@@ -368,7 +368,7 @@ fprintf('Forwarding gain β = %.4f\n', beta);
 
 The complete harmonic control (forwarding + integral) is:
 
-$$D = D^{e} - H_{1} \mathcal{G}^{*}(X) \left[ \mathcal{P} \overline{X} - \mathcal{M}^{*}  H_{2} (Z - \mathcal{M} \overline{X}) \right ]$$
+$$ D = D^{e} - H_{1} \mathcal{G}^{*}(X) \left[ \mathcal{P} \overline{X} - \mathcal{M}^{*}  H_{2} (Z - \mathcal{M} \overline{X}) \right] $$
 
 ---
 
