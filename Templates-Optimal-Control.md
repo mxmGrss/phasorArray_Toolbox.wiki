@@ -15,7 +15,7 @@ with the change of variable $Y = KQ$ avoiding the bilinear term.
 
 ### Mathematical formulation
 
-$$\min_{\substack{Q(\theta)=Q^\top(\theta)>0\\\\Y(\theta)}}\; -\mathrm{tr}(Q_0)$$
+$$\min_{\substack{\mathcal{Q}=Q^H>0\\\\\mathcal{Y}}}\; -\mathrm{tr}(\mathcal{Q}_0)$$
 $$\text{s.t.}\quad\begin{bmatrix}
 \mathcal{A}\mathcal{S} + \mathcal{BY} + (\mathcal{A}\mathcal{S}+\mathcal{BY})^\top - \dot{\mathcal{S}} & \mathcal{S} & \mathcal{Y}^H \\\\
 \mathcal{S} & -\mathcal{Q}^{-1} & 0 \\\\
