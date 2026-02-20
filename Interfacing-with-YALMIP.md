@@ -67,7 +67,22 @@ P = PhasorArray.ndsdpvar(n, m, h, [PhasorType], [Name, Value])
 | Diagonal | `ndsdpvar(n,n,h, 'diagonal', 'real', true)` | Periodic diagonal weighting |
 | Skew-symmetric | `ndsdpvar(n,n,h, 'skew', 'real', true)` | $A(t)^\top = -A(t)$ |
 
-All `PhasorType` options: `'full'`, `'symmetric'` (default), `'skew'`, `'diagonal'`, `'toeplitz'`, `'hankel'`, `'rhankel'`.
+All `PhasorType` options: `'full'`, `'symmetric'` (default), `'skew'`, `'diagonal'`, `'toeplitz'`, `'hankel'`, `'rhankel'` are passed directly to YALMIP's sdpvar option. 
+
+> [!WARNING]
+> It is hence non direct to construct a HERMITIAN $`A(t) = A^H(t)`$ for complex dynamical system analysis, as it requires $`A_{-k} = A^H_k`$, use for exemple :
+> ```matlab
+> n = 5; h = 8;
+> 
+> % Positive harmonics: arbitrary complex matrices
+> A_pos = ndsdpvar(n, n, h, 'full') + 1i*ndsdpvar(n, n, h, 'full');
+> % DC: Hermitian
+> A0 = ndsdpvar(n, n, 'hermitian');
+> 
+> % Assemble: A_{-k} = A_k^H
+> A = PhasorArray(cat(3, flip(pagectranspose(A_pos), 3), A0, A_pos));
+> ```
+>
 
 ### Real-valued vs. Complex-valued
 
