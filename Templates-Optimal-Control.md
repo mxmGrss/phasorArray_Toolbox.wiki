@@ -22,7 +22,7 @@ $$\text{s.t.}\quad\begin{bmatrix}
 \mathcal{Y} & 0 & -\mathcal{R}^{-1}
 \end{bmatrix}\!\!\leq 0$$
 
-where $\dot \mathcal{S} = \mathcal{NS - SN}$ with $N = I_n \otimes \mathrm{diag}(j k\omega)$.
+where $\dot{ \mathcal{S}} = \mathcal{NS - SN}$ with $N = I_n \otimes \mathrm{diag}(j k\omega)$.
 
 ### Template
 
