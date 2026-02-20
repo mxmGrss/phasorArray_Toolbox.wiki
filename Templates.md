@@ -1,17 +1,34 @@
 # Templates & Examples
 
-This section provides ready-to-use templates for common periodic control and analysis tasks. These templates serve as starting points for building complex applications with the `PhasorArray` toolbox.
+Ready-to-use MATLAB templates for common periodic control and analysis tasks. Each template is self-contained — copy, paste, replace the problem data, and solve.
+
+> [!NOTE]
+> All LMI templates require [YALMIP](https://yalmip.github.io/) + an SDP solver (MOSEK, SeDuMi, SDPT3). See [Interfacing with YALMIP](Interfacing-with-YALMIP) for setup.
 
 ## Available Templates
 
 ### [Optimal Control](Templates-Optimal-Control)
-Templates for H2, LQR, and H-infinity control design in the harmonic domain.
+| § | Template | Method |
+|:-:|:---|:---|
+| 1 | Periodic LQR (Schur LMI) | Change-of-variable $Y = KQ$, Schur complement |
+| 2 | Periodic LQR (iterative Riccati) | `RicHarmonicKlein` — Lyapunov fixed-point |
+| 3 | H₂ optimal control | Bounded-Real LMI with Hankel corrections |
+| 4 | Periodic Riccati LMI | Schur form of the algebraic Riccati inequality |
 
 ### [Robust Control](Templates-Robust-Control)
-Handling uncertainties via polytopic modeling and mu-analysis for periodic systems.
+| § | Template | Method |
+|:-:|:---|:---|
+| 1 | Polytopic stability | Common Lyapunov function over frequency polytope |
+| 2 | Polytopic LQR synthesis | Gain-scheduled $K(\theta)$ over $[\omega_{\min}, \omega_{\max}]$ |
+| 3 | Polytopic H₂ synthesis | Frequency-modulated performance outputs |
+| 4 | μ-analysis | Bisection on structured singular value bound |
 
 ### [Periodic Observers](Templates-Periodic-Observer)
-State estimation techniques, including periodic Kalman filters and Riccati-based observers.
+| § | Template | Method |
+|:-:|:---|:---|
+| 1 | Periodic Kalman filter (LMI) | Dual Schur-complement of LQR |
+| 2 | Iterative Riccati observer | Dual `RicHarmonicKlein` |
+| 3 | H₂ observer | Dual H₂ LMI for optimal noise rejection |
 
 ---
 [Return to Home](Home)
