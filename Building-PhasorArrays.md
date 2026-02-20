@@ -21,7 +21,7 @@ This page is a comprehensive guide to **constructing**, **concatenating**, **ind
 
 ## 1. Core Concepts: Storage Layout
 
-A *periodic matrix* $A(t) = \sum_{k=-h}^{h} A_k\, e^{jk\omega t}$ is stored internally as a 3D array `Phasor3D` of size `(n, m, 2h+1)`:
+A *periodic matrix* $A(t) = \sum_{k=-h}^{h} A_k  e^{jk\omega t}$ is stored internally as a 3D array `Phasor3D` of size `(n, m, 2h+1)`:
 
 | Slice index (MATLAB) | Harmonic order |
 |:---:|:---:|

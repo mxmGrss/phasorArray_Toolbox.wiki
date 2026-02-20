@@ -4,8 +4,8 @@ Templates for robust stability analysis and gain-scheduled synthesis of periodic
 
 > [!NOTE]
 > These templates target **frequency-affine** (Linear Time-Periodic with varying period) systems of the form:
-> $$\dot X = \bigl(A_0(\theta) + \omega\, A_1(\theta) - \omega\, N\bigr) X + B(\theta)\, U$$
-> where $\omega \in [\omega_{\min},\,\omega_{\max}]$ is an uncertain or time-varying angular frequency. The polytope vertices are $\omega_{\min}$ and $\omega_{\max}$.
+> $$\dot X = \bigl(A_0(\theta) + \omega  A_1(\theta) - \omega  N\bigr) X + B(\theta)  U$$
+> where $\omega \in [\omega_{\min}, \omega_{\max}]$ is an uncertain or time-varying angular frequency. The polytope vertices are $\omega_{\min}$ and $\omega_{\max}$.
 
 ---
 
@@ -169,7 +169,6 @@ Extends the LQR template to minimise the $H_2$ norm of $w \to z$ over the freque
 $$\min_{\substack{\mathcal{P}>0,\;\mathcal{Y},\;\mathcal{W}}}\; \mathrm{tr}(\mathcal{W}_0)$$
 
 For each vertex $\omega_i$, with $\mathcal{A}_i = \mathcal{A}_0 + \omega_i \mathcal{A}_1 - \omega_i \mathcal{N}$, $\mathcal{B}_i$, $\mathcal{C}_i$, $\mathcal{D}_i$ defined analogously:
-
 $$\mathcal{A}_i \mathcal{P} + \mathcal{P} \mathcal{A}_i^H - \mathcal{B}_i \mathcal{Y} - \mathcal{Y}^H \mathcal{B}_i^H + \mathcal{B}_w \mathcal{B}_w^H < 0$$
 $$\begin{bmatrix}\mathcal{W} & \mathcal{C}_i \mathcal{P} - \mathcal{D}_i \mathcal{Y} \\\\ (\mathcal{C}_i \mathcal{P} - \mathcal{D}_i \mathcal{Y})^H & \mathcal{P}\end{bmatrix} \geq 0$$
 
@@ -248,10 +247,10 @@ end
 ## 4. μ-Analysis (Structured Singular Value)
 
 Given the frequency-affine periodic system
-$$\dot X = \bigl(A_0(\theta) + \omega\,A_1(\theta)\bigr)X, \qquad \omega \in [\omega_{\min},\,\omega_{\max}]$$
+$$\dot X = \bigl(A_0(\theta) + \omega A_1(\theta)\bigr)X, \qquad \omega \in [\omega_{\min}, \omega_{\max}]$$
 where $A_0$ captures the periodic dynamics and $A_1$ the frequency-sensitive part, **how much can $A_1$ be amplified before the system loses stability?**
 
-Formally, find the largest scalar $\beta^*$ such that $\dot X = (A_0 + \beta\,\omega\,A_1 - \omega\,N)X$ remains stable for every $\omega$ in the polytope.
+Formally, find the largest scalar $\beta^*$ such that $\dot X = (A_0 + \beta \omega A_1 - \omega N)X$ remains stable for every $\omega$ in the polytope.
 
 - $\beta^* > 1$: the system tolerates more frequency-dependent uncertainty than the nominal $A_1$ — **robust**.
 - $\beta^* < 1$: the nominal $A_1$ is already too large — **marginally stable**.
@@ -269,7 +268,7 @@ $$\begin{bmatrix}
 where $`\mathcal{A}_i = \mathcal{T}_{tb}(A_0 + \omega_i A_1) - \omega_i\mathcal{N}$`$ is the lifted dynamics at vertex $i$, and $$`\mathcal{A}_0 = \mathcal{T}_{tb}(A_0)`$ is the nominal part.
 
 By Schur complement, this is equivalent to:
-$$\mathcal{A}_i \mathcal{P} + \mathcal{P}\mathcal{A}_i^H + \beta\,\mathcal{D} + \mathcal{P}\mathcal{A}_0^H\,\mathcal{D}^{-1}\,\mathcal{A}_0\mathcal{P} \leq 0$$
+$$\mathcal{A}_i \mathcal{P} + \mathcal{P}\mathcal{A}_i^H + \beta \mathcal{D} + \mathcal{P}\mathcal{A}_0^H \mathcal{D}^{-1} \mathcal{A}_0\mathcal{P} \leq 0$$
 
 The periodic D-scaling $\mathcal{D}(\theta)$ parametrises the trade-off between Lyapunov decay and the nominal coupling penalty. $\beta^*$ is found by **bisection**: expand $\beta$ until infeasible, then binary-search.
 
@@ -356,7 +355,7 @@ fprintf('Max admissible scaling: β* = %.4f  (γ = √β = %.4f)\n', beta_star, 
 |:---|:---|:---|:---|
 | §1 Polytopic stability | Feasibility test | $\mathcal{P}$ | $\mathcal{A}_i^H \mathcal{P} + \mathcal{P}\mathcal{A}_i < 0$ |
 | §2 Polytopic LQR | Gain synthesis | $\mathcal{P}, \mathcal{Y}, \mathcal{X}$ | Stability + Schur performance |
-| §3 Polytopic H₂ | Norm minimisation | $\mathcal{P}, \mathcal{Y}, \mathcal{W}$ | Stability + $[\mathcal{W},\, \mathcal{CP}\!-\!\mathcal{DY}]$ |
+| §3 Polytopic H₂ | Norm minimisation | $\mathcal{P}, \mathcal{Y}, \mathcal{W}$ | Stability + $[\mathcal{W},  \mathcal{CP}\!-\!\mathcal{DY}]$ |
 | §4 μ-analysis | Robustness margin | $\mathcal{P}, \mathcal{D}$ | D-scaled bisection on $\beta$ |
 
 ---

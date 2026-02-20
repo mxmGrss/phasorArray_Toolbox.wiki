@@ -31,11 +31,11 @@ C = A + B;                          % h=5 (A is zero-padded to h=5)
 ## 2. Matrix Multiplication: `*` (mtimes)
 
 ### Time domain
-$$C(t) = A(t) \, B(t)$$
+$$C(t) = A(t)   B(t)$$
 
 ### Harmonic domain
 **Cauchy product** (discrete convolution) of the phasor sequences:
-$$C_k = \sum_{\ell} A_{k-\ell} \, B_\ell$$
+$$C_k = \sum_{\ell} A_{k-\ell}   B_\ell$$
 
 This is why multiplication is the central operation: a simple pointwise product in the time domain becomes an infinite convolution in the harmonic domain.
 
@@ -217,7 +217,7 @@ $$C(t) = \frac{dA}{dt}(t)$$
 
 ### Harmonic domain
 Multiplication by $jk\omega$:
-$$C_k = jk\omega \, A_k$$
+$$C_k = jk\omega   A_k$$
 
 where $\omega = 2\pi/T$.
 
@@ -234,7 +234,7 @@ dA = d(A, 2*pi);    % derivative with period T = 2π
 ## 9. Anti-derivative (Integral): `antiD(A, T)`
 
 ### Time domain
-$$C(t) = \int A(t)\, dt \quad \text{(zero-mean primitive)}$$
+$$C(t) = \int A(t)  dt \quad \text{(zero-mean primitive)}$$
 
 ### Harmonic domain
 Division by $jk\omega$, **with DC forced to zero**:
@@ -311,6 +311,6 @@ Also available: `troplus` ($A^T \oplus B$), `ctroplus` ($A^H \oplus B$).
 | `diag(v)` | $\mathrm{diag}(v(t))$ | slice-by-slice diagonal | $h_A$ |
 | `lqinv(A,B)` | $\min\|A-XB\|^2$ | symbolic least-squares | configurable |
 | `d(A,T)` | $\dot{A}(t)$ | $C_k = jk\omega A_k$ | $h_A$ |
-| `antiD(A,T)` | $\int A(t)\,dt$ | $C_k = A_k/(jk\omega)$, DC → 0 | $h_A$ |
+| `antiD(A,T)` | $\int A(t) dt$ | $C_k = A_k/(jk\omega)$, DC → 0 | $h_A$ |
 | `A^m` | $A(t)^m$ | repeated convolution | $m \cdot h_A$ |
 | `A.^m` | $A_{ij}(t)^m$ | element-wise via time domain | depends |
