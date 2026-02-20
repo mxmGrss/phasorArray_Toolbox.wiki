@@ -40,6 +40,8 @@ eigenvalues = HmqNEig(A, h, T, [method])
 *   If `real(eigenvalues) < 0`: System is **Stable**.
 *   If `real(eigenvalues) > 0`: System is **Unstable**.
 
+![Floquet Exponents Convergence](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/floquet_convergence.gif?raw=true)
+
 ---
 
 ## 2. Lyapunov & Sylvester Equations

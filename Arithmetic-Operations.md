@@ -48,6 +48,8 @@ C = A * B;                          % 2×2, h=8 (harmonic order grows!)
 > [!WARNING]
 > **Harmonic growth:** if $A$ has $h_A$ harmonics and $B$ has $h_B$, then $C = A \cdot B$ has up to $h_A + h_B$ harmonics. Repeated multiplications cause harmonic order to grow rapidly.
 
+![Harmonic Growth after Multiplication](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/harmonic_growth_multiplication.svg?raw=true)
+
 Internally, `mtimes` delegates to `PhasorArrayTimes`, which computes the convolution along the third dimension.
 
 ---

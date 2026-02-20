@@ -45,7 +45,7 @@ fprintf('Total: %.4f, DC: %.4f, AC: %.4f\n', E_total, E_dc, E_ac);
 - **Harmonic truncation validation**: compare `ACenergy` before and after `reduce`/`trunc` to quantify the information loss. A typical threshold for negligible loss is less than 0.1% of the total energy.
 - **Spectral decay**: inspect `pageEnergy` to see how fast harmonics decay. This is critical for choosing an appropriate truncation order $h$ that captures the system dynamics without unnecessary computational overhead.
 
-![Harmonic Spectrum (Spectral Decay)](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/spectral_decay.svg?raw=true)
+![Normalised Energy per Harmonic](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/spectral_decay.svg?raw=true)
 
 - **Real-valuedness check**: if `imagEnergy(A) / energy(A) < 1e-12`, the signal is effectively real-valued in time, allowing the use of **`isreal`** optimizations.
 
@@ -136,9 +136,6 @@ plot(Ar, 2*pi);   % plots all 9 elements over one period T=2π
 
 ![Time-Domain Evaluation](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/time_domain_evaluation_Ar.svg?raw=true)
 
-![Energy per harmonic (Stem)](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/harmonic_spectrum_stem_Ar.svg?raw=true)
-![Energy per harmonic (3D Stem)](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/harmonic_spectrum_stem3_Ar.svg?raw=true)
-
 ### `plot3D(A)` — 3D plot
 
 Plots the evolution in a Real–Imaginary–Time space. Useful for visualizing complex-valued signals.
@@ -163,6 +160,8 @@ A = PhasorArray.random(2, 2, 5);
 stem(A);   % one stem per harmonic, for each matrix element
 ```
 
+![Harmonic Stem Plot](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/harmonic_spectrum_stem_Ar.svg?raw=true)
+
 ### `stem3(A)` — 3D harmonic stem
 
 Adds a dimension (e.g. element index) to the stem plot.
@@ -170,6 +169,8 @@ Adds a dimension (e.g. element index) to the stem plot.
 ```matlab
 stem3(A);
 ```
+
+![3D Harmonic Stem Plot](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/harmonic_spectrum_stem3_Ar.svg?raw=true)
 
 ### `barsurf(A)` — 3D bar surface plot
 

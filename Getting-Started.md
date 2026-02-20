@@ -84,6 +84,8 @@ plot(A);
 title('Periodic Matrix A(t)');
 ```
 
+![Getting Started Output](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/getting_started_output.svg?raw=true)
+
 ## Next Steps
 
 *   Learn more about the [Theory](Theory) behind the transformation.

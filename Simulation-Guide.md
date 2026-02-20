@@ -105,6 +105,16 @@ The toolbox handles two main categories of systems within `PhasorSS`. The distin
         *   **State Index**: `sys = sys.setLPV(k)` (integer). Shorthand for `p = @(t,x,u) x(k)`, meaning the parameter is the $k$-th state variable (e.g., phase angle).
     *   **Simulation**: Call `lsim(sys, t, u, x0)`. It automatically evaluates the parameter using the internal definition.
 
+### Simulation Examples
+
+#### LTP Simulation (Fixed Period)
+
+![LTP System Simulation](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/simulation_ltp.svg?raw=true)
+
+#### LPV Simulation (Varying Parameter)
+
+![LPV System Simulation](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/simulation_lpv.svg?raw=true)
+
     ```matlab
     % A(theta) where theta is the parameter
     sys = PhasorSS(A, B, C, D); 

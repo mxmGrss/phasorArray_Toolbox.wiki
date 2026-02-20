@@ -1,235 +1,275 @@
-# Interfacing with YALMIP for Optimal Control
+# Interfacing with YALMIP
+
+## Goal
+
+The PhasorArray Toolbox integrates with **[YALMIP](https://yalmip.github.io/)** to solve **Linear Matrix Inequality (LMI)** problems directly on periodic systems. The idea is simple:
+
+1. **Declare** periodic decision variables (e.g., a Lyapunov matrix $P(t)$) as `PhasorArray` objects whose coefficients are YALMIP `sdpvar`.
+2. **Build** constraints using the same arithmetic (`+`, `*`, `'`, `.d(T)`) as for numeric `PhasorArray` objects.
+3. **Lift** periodic inequalities into static LMIs via the Toeplitz-Block formalism (`.T_tb(h)`).
+4. **Solve** with a standard SDP solver (MOSEK, SeDuMi, SDPT3).
+5. **Extract** the numerical result back as a `PhasorArray` of doubles.
 
 > [!NOTE]
-> This feature relies heavily on **[YALMIP](https://yalmip.github.io/)** (developed by Johan Löfberg). Proper installation of YALMIP and a compatible solver (e.g., MOSEK, SeDuMi, SDPT3) is required for optimization.
+> **Prerequisites.** [YALMIP](https://yalmip.github.io/) (Johan Löfberg) and at least one SDP solver must be installed. The toolbox has been tested with MOSEK, SeDuMi, and SDPT3.
 
-The `PhasorArray` class seamlessly integrates with YALMIP by allowing its internal storage (`Phasor3D`) to hold `sdpvar` or `ndsdpvar` objects.
+---
 
-## Quick Recipes: Common Optimization Variables
-
-| Objective | Constructor Selection | Properties of $A(t)$ |
-| :--- | :--- | :--- |
-| **Real Symmetric LMI** | `PhasorArray.ndsdpvar(n, n, h, 'PhasorType', 'symmetric', 'real', true)` | $A(t) = A^\top(t) \in \mathbb{R}$ |
-| **Real General Matrix** | `PhasorArray.ndsdpvar(n, m, h, 'PhasorType', 'full', 'real', true)` | $A(t) \in \mathbb{R}$ |
-| **Complex General Matrix**| `PhasorArray.ndsdpvar(n, m, h, 'PhasorType', 'full', 'real', false)` | $A(t) \in \mathbb{C}$ (independent $A_k$) |
-| **Complex Symmetric** | `PhasorArray.ndsdpvar(n, n, h, 'PhasorType', 'symmetric', 'real', false)` | $A(t) = A^\top(t) \in \mathbb{C}$ |
-
-> [!IMPORTANT]
-> To ensure a matrix is **Positive Definite** ($A(t) > 0$), use the Toeplitz formalism: `Constraints = [A.T_tb(h) >= eps * eye(...)]`.
-
-## Construction of Optimization Variables
-
-Use the static method `ndsdpvar` to create the basic building blocks. The class is designed to be **fully compatible** with standard MATLAB/PhasorArray operations, allowing you to build complex ("fancy") optimization structures.
+## The Workflow at a Glance
 
 ```matlab
-% 1. Create building blocks
-P_vec = PhasorArray.ndsdpvar(5, 1, h); % Vector-valued optimization variable
-A_full = PhasorArray.ndsdpvar(3, 3, h, 'PhasorType', 'full');
+%% 1. Problem data
+T   = 0.1;                        % period
+n   = 3; h = 5;                   % state dimension, harmonic order
+A   = PhasorArray(...);            % known periodic system matrix
 
-% 2. Build "fancy" structures using toolbox routines
-% Construct a diagonal periodic matrix from a vector variable
-D = diag(P_vec); 
+%% 2. Decision variable — real symmetric periodic Lyapunov matrix
+P = PhasorArray.ndsdpvar(n, n, h, 'PhasorType', 'symmetric', 'real', true);
 
-% Concatenate optimization variables and numeric arrays
-M_fancy = [A_full, PhasorArray.zeros(3,1,h) ; 
-           P_vec.', 0 ];
+%% 3. Symbolic constraint (Periodic Lyapunov Inequality)
+%    dP/dt + A'P + PA < 0   and   P > 0
+H = P.d(T) + A' * P + P * A;
 
-% Create block-diagonal matrices of sdpvars
-S = blkdiag(A_full, D);
+sz = size(H.T_tb(h), 1);
+Constraints = [ P.T_tb(h) >=  1e-6 * eye(sz), ...
+                H.T_tb(h) <= -1e-6 * eye(sz) ];
+
+%% 4. Solve
+optimize(Constraints, [], sdpsettings('solver', 'mosek'));
+
+%% 5. Extract result
+P_opt = sdpval(P);     % PhasorArray of double
+plot(P_opt, T);         % visualize P(t) over one period
 ```
 
-### Supported Variable Structures in `ndsdpvar`
-The `ndsdpvar` method follows a signature compatible with YALMIP's `sdpvar`, supporting both positional and Name-Value pairs:
-`ndsdpvar(n, m, h, [PhasorType], [Name, Value])`
+This workflow is the backbone for stability analysis, $H_2$/$H_\infty$ synthesis, and observer design — all detailed in the [Templates](Templates) section.
 
-Supported `'PhasorType'` parametrizations:
-- `'full'`: Full $n \times m$ matrix (no internal symmetry).
-- `'symmetric'` (default): Symmetric $n \times n$ matrix ($X_k = X_k^\top$).
-- `'skew'`: Skew-symmetric ($X_k = -X_k^\top$).
-- `'diagonal'`: Diagonal matrix.
-- `'toeplitz'`: Symmetric Toeplitz.
-- `'hankel'`: General Hankel (zero below the first anti-diagonal).
-- `'rhankel'`: Symmetric Hankel.
+---
+
+## 1. Creating Optimization Variables
+
+### `ndsdpvar` — the entry point
+
+The static method `PhasorArray.ndsdpvar` creates a `PhasorArray` whose Fourier coefficients are YALMIP decision variables.
+
+```
+P = PhasorArray.ndsdpvar(n, m, h, [PhasorType], [Name, Value])
+```
+
+**Quick recipe table:**
+
+| You want… | Constructor | Result $A(t)$ |
+|:---|:---|:---|
+| Real symmetric $P(t) = P^\top(t) \in \mathbb{R}$ | `ndsdpvar(n,n,h, 'symmetric', 'real', true)` | Typical Lyapunov variable |
+| Real general $K(t) \in \mathbb{R}$ | `ndsdpvar(n,m,h, 'full', 'real', true)` | Gain / feedback matrix |
+| Complex general $G(t) \in \mathbb{C}$ | `ndsdpvar(n,m,h, 'full', 'real', false)` | Independent $A_k$ |
+| Complex symmetric | `ndsdpvar(n,n,h, 'symmetric', 'real', false)` | $A(t)^\top = A(t) \in \mathbb{C}$ |
+| Diagonal | `ndsdpvar(n,n,h, 'diagonal', 'real', true)` | Periodic diagonal weighting |
+| Skew-symmetric | `ndsdpvar(n,n,h, 'skew', 'real', true)` | $A(t)^\top = -A(t)$ |
+
+All `PhasorType` options: `'full'`, `'symmetric'` (default), `'skew'`, `'diagonal'`, `'toeplitz'`, `'hankel'`, `'rhankel'`.
 
 ### Real-valued vs. Complex-valued
-By default, `ndsdpvar(..., 'real', true)` ensures that the resulting `PhasorArray` represents a **real-valued periodic signal** in the time domain. 
-- It reduces the number of decision variables by enforcing $A_{-k} = \text{conj}(A_k)$.
-- It automatically ensures `imag(A0) == 0`.
 
-## Symmetries and Time-Domain Properties
+Setting `'real', true` (the default) enforces the conjugate-symmetry constraint $A_{-k} = \overline{A_k}$ and forces `imag(A_0) = 0`. This guarantees a **real-valued** time-domain signal $A(t) \in \mathbb{R}$ and halves the number of decision variables.
 
-The structure of the phasor coefficients ($A_k$) directly determines the properties of the time-domain matrix $A(t)$.
+Setting `'real', false` makes the phasor coefficients fully independent — use this only when $A(t)$ is genuinely complex-valued.
 
-### 1. Real-Valued Signals ( $A_{-k} = \text{conj}(A_k)$ )
+### Building composite structures
 
-| If $A_k$ are... | Then $A(t)$ is... | Time-Domain Property |
-| :--- | :--- | :--- |
-| **Full (General)** | Real | General $A(t)$ |
-| **Symmetric** ($A_k^\top = A_k$) | Real Symmetric | $A(t) = A(-t)$ (Even Function) |
-| **Hermitian** ($A_k^\text{H} = A_k$) | **Real** | $A^\top(t) = A(-t)$ |
-| **Imaginary + Hermitian** | **Real Anti-symmetric** | $A(t) = -A(-t)$ (Odd Function) |
-| **Diagonal** | Real Diagonal | $A(t)$ is a diagonal of real signals |
-| **Toeplitz** | Real Toeplitz | Shift structure is preserved |
-
-### 2. Complex-Valued Signals ($A_k$ independent)
-
-Since $A(t)$ is a linear combination of matrices, if all $A_k$ belong to a vector space (Symmetric, Diagonal, Toeplitz, etc.), **$A(t)$ remains in that space**, but with complex coefficients.
-
-| If $A_k$ are... | $A(t)$ will be... | Mathematical Property |
-| :--- | :--- | :--- |
-| **Full** | **Complex Full** | No specific symmetry |
-| **Symmetric** | **Complex Symmetric** | $A(t)^\top = A(t)$ |
-| **Skew-symmetric** | **Complex Anti-symmetric** | $A(t)^\top = -A(t)$ |
-| **Diagonal** | **Complex Diagonal** | $A(t)_{i,j} = 0$ if $i \neq j$ |
-| **Toeplitz / Hankel** | **Complex Toeplitz / Hankel** | Repetition structure is preserved |
-| **Hermitian** | **General Complex** | **$A(t)^\text{H} = A(-t)$** |
-| **Purely Imaginary** | **Purely Imaginary** | $A(t) = j \times (\text{Real Matrix})$ |
-
----
-
-### Technical Notes on Subtleties
-
-#### The "Hermitian" case ($A_k^\text{H} = A_k$)
-If each $A_k$ is Hermitian, $A(t)$ is **NOT** Hermitian in the classical sense. Indeed, $(A_k e^{jk\theta})^\text{H} = A_k^\text{H} e^{-jk\theta} = A_k e^{-jk\theta}$. Summing them up gives $A(t)^\text{H} = A(-t)$. The Hermiticity of the coefficients creates a link between positive and negative time.
-
-#### The "Symmetric" case ($A_k^\top = A_k$)
-$A(t)$ is a complex symmetric matrix ($A = A^\top$, but $A \neq A^\text{H}$). Unlike the real case, its eigenvalues are not necessarily real.
-
-#### The "Skew-symmetric" case ($A_k^\top = -A_k$)
-$A(t)$ is complex anti-symmetric, and its diagonal consists of zeros (even if $A_0$ is complex).
-
-#### The "Complex Hermitian" case ( $A(t) = A^\text{H}(t)$ )
-For $A(t)$ to be Hermitian in the time domain, phasors must satisfy $A_{-k} = A_k^\text{H}$.
-- If using `'real', true`, $A(t)$ is Hermitian **if and only if** $A_k$ is symmetric ( $A_k = A_k^\top$ ). This produces a **real symmetric** periodic matrix.
-- In this case, `A.isreal` is **`true`**, as the toolbox property specifically denotes the reality of the **time-domain signal** $A(t)$ (guaranteed by the conjugate symmetry $A_{-k} = \text{conj}(A_k)$ ).
-- For a **complex Hermitian** $A(t)$, you must manually link the harmonics. A common workaround is to construct it from positive harmonics:
+Once created, `ndsdpvar` variables behave exactly like numeric `PhasorArray` objects. You can combine them with all standard toolbox operations:
 
 ```matlab
-% Dimensions and harmonic order
-n = 5; 
-h = 8;
+P_vec  = PhasorArray.ndsdpvar(5, 1, h);
+A_full = PhasorArray.ndsdpvar(3, 3, h, 'PhasorType', 'full');
 
-% 1. Create building blocks (k > 0)
-A_pos = ndsdpvar(n, n, h, 'full') + 1i*ndsdpvar(n, n, h, 'full'); 
-% k = 0: Hermitian DC component
-A0    = ndsdpvar(n, n, 'hermitian'); 
-
-% 2. Assemble the full Hermitian PhasorArray: A_neg = A_pos^H
-A = PhasorArray(cat(3, flip(pagectranspose(A_pos), 3), A0, A_pos));
+D = diag(P_vec);                                        % diagonal matrix from vector
+M = [A_full, PhasorArray.zeros(3,1,h); P_vec.', 0];    % block concatenation
+S = blkdiag(A_full, D);                                 % block-diagonal
 ```
 
 ---
 
-## Advanced: Symmetries Deep Dive
+## 2. From Periodic Inequality to Static LMI
 
-<details>
-<summary><b>Skew-Symmetric + Conjugate Case (Click to expand)</b></summary>
+A periodic inequality like $P(t) > 0,\;\forall t$ cannot be passed directly to a solver. The toolbox converts it into an equivalent **finite-dimensional** LMI using the Toeplitz-Block formalism:
 
-Analysis of the case where **$A_k$ are pairwise conjugate ($A_{-k} = \bar{A}_k$)** AND **skew-symmetric ($A_k^\top = -A_k$)**.
+$$P(t) > 0 \;\;\forall t \quad\Longleftrightarrow\quad \mathcal{T}_{tb}(P, h) \succ 0$$
 
-### 1. Analysis of the coefficients $A_k$
-*   **$A_k^\top = -A_k$**: The base matrices are complex skew-symmetric. Their diagonal is zero, and  $A_{k,ij} = -A_{k,ji}$ .
-*   **$A_{-k} = \bar{A}_k$**: Reality condition for the total sum.
-*   **$A_0$**: Since $A_0 = \bar{A}_0$ and $A_0^\top = -A_0$, then **$A_0$ is a real skew-symmetric matrix**.
+In MATLAB:
 
-### 2. Nature of $A(t)$
-Since skew-symmetry is linear, the structure is preserved by the sum:
-1.  **Reality:** $A(t)$ is **real** for all $t$.
-2.  **Anti-symmetry:** $A(t)$ is a **real skew-symmetric matrix** for all $t$.
-    *   $A(t)^\top = -A(t)$.
-    *   Consequence: The diagonal of $A(t)$ is **zero** at all times.
-3.  **Time Evolution:**
-    With $A_k = R_k + j I_k$ (where $R_k, I_k$ are real skew-symmetric matrices):
-    $$A(t) = A_0 + 2 \sum_{k=1}^m \left( R_k \cos(k\theta) - I_k \sin(k\theta) \right)$$
-    *   $A(t)$ has an **even part** (cosine) and an **odd part** (sine).
-    *   $A(t)$ has no specific temporal symmetry unless $I_k$ or $R_k$ are zero.
+```matlab
+sz = size(P.T_tb(h), 1);          % = n × (2h+1)
+Constraints = [P.T_tb(h) >= eps * eye(sz)];
+```
 
-### 3. Comparison: Hermitian vs Skew-Symmetric (Conjugate Case)
+> [!IMPORTANT]
+> Always use `.T_tb(h)` (or `.T_bt(h)`) to lift periodic constraints. A raw positivity check on individual slices $P_k$ is **not** equivalent to $P(t) > 0$.
 
-| Property | $A_k$ Hermitian + Conjugate | $A_k$ Skew-Symmetric + Conjugate |
-| :--- | :--- | :--- |
-| **Is $A(t)$ real?** | **Yes** | **Yes** |
-| **Diagonal of $A(t)$** | Can be non-zero | **Always zero** |
-| **Relation $A(t)^\top$** | $A(t)^\top = A(-t)$ | **$A(t)^\top = -A(t)$** |
-| **Temporal Relation** | None (Even + Odd) | None (Even + Odd) |
-| **Eigenvalues** | Real (if $A^\top=A$) or complex | **Purely imaginary** (or zero) |
-</details>
+### Supported arithmetic on `sdpvar` PhasorArrays
 
-### Comparison of the "Two Worlds" Summary
+The following operations work identically to the numeric case and produce valid YALMIP expressions:
 
-| Property | Case $A_{-k} = \text{conj}(A_k)$ (Conjugate) | Case $A_k$ are independent |
-| :--- | :--- | :--- |
-| **Values of $A(t)$** | Real | Complex |
-| **Spectrum (Eigenvalues)** | Real (if symmetric) or complex | Always complex |
-| **Physical Meaning** | Classical temporal signal | Phase field / Analytical signal |
-| **Link $t \to -t$** | Determined by conjugation | No link (unless $A_k$ is Hermitian) |
+| Operation | Example |
+|:---|:---|
+| Addition / subtraction | `P + Q`, `A - B` |
+| Multiplication (Cauchy product) | `A * P`, `P * A` |
+| Transpose / Hermitian | `A.'`, `A'` |
+| Symbolic derivative | `P.d(T)` |
+| Toeplitz lifting | `P.T_tb(h)`, `H.T_tb(h)` |
+| `diag`, `blkdiag`, `[A; B]`, `[A, B]` | structural assembly |
+| Harmonic access | `P{i,j}`, `P{i,j,k}` |
 
-## Extracting Optimization Results
-
-Once a solver has successfully finished (`optimize(Constraints, Objective)`), you need to extract the numerical values from the `PhasorArray` of `sdpvar`.
-
-## Limitations: Non-Linear Operations
+### Operations **not** supported with `sdpvar`
 
 > [!WARNING]
-> **YALMIP Restriction:**
-> Operations that involve time-domain transformations or non-linear mapping (such as `inv`, `det`, `mpower` with non-integer exponents, or `logm`) are **not supported** on `PhasorArray` objects containing `sdpvar`. 
-> - These operations typically require an IFFT/FFT cycle which YALMIP variables cannot pass through.
-> - **Workaround:** For matrix inversion in LMIs, use the **Schur Complement** or the **KYP Lemma** to linearize the problem.
+> Operations that require a time-domain FFT/IFFT pass cannot work on symbolic variables:
+> `inv`, `det`, `mpower` (non-integer), `logm`, `expm`.
+>
+> **Workaround:** reformulate the problem using the **Schur Complement** or the **KYP Lemma** to avoid non-linear terms. For example, instead of $P > 0,\; PA^{-1}P > Q$, write:
+> ```matlab
+> % Schur complement: [P, P; P, Q+PA+A'P] >= 0
+> ```
 
-### 1. Shorthand: `sdpval`
-The most direct way to get a numerical `PhasorArray` back:
+---
+
+## 3. Extracting Results
+
+After `optimize(...)` returns successfully, convert symbolic `PhasorArray` back to numeric:
+
+### Recommended: `sdpval`
+
 ```matlab
-% X is a PhasorArray of sdpvar
-X_opt = sdpval(X); 
-% Returns a PhasorArray of double
+P_opt = sdpval(P);    % PhasorArray of double
 ```
 
-### 2. Manual evaluation
-If you need to access the underlying 3D numerical matrix or perform manual wrapping:
-```matlab
-% X.Value (or X.value) extracts the internal 3D ndsdpvar array
-% value() is the standard YALMIP evaluation function
-X_num_3D = value(X.Value); 
+### Manual alternative
 
-% Re-wrap into a PhasorArray of doubles
-X_opt = PhasorArray(X_num_3D);
+```matlab
+P_num_3D = value(P.Value);           % YALMIP's value() on the raw 3D array
+P_opt    = PhasorArray(P_num_3D);    % re-wrap
 ```
 
 > [!TIP]
-> The pattern `PhasorArray(value(X.Value))` is equivalent to `sdpval(X)`. Using `sdpval` is recommended for cleaner code.
+> `sdpval(P)` is equivalent to `PhasorArray(value(P.Value))` — prefer the shorthand.
 
-## LMI Construction Examples
+---
 
-### Harmonic Lyapunov Equation
-To find a periodic Lyapunov matrix $P(t) > 0$ such that $\dot{P}(t) + A^\top(t)P(t) + P(t)A(t) < 0$:
+## 4. Complete Example: Periodic Lyapunov Stability
 
 ```matlab
-% P is a real symmetric periodic matrix
-P = PhasorArray.ndsdpvar(n, n, h, 'PhasorType', 'symmetric', 'real', true);
+%% System: dx/dt = A(t)x,  A(t) real, T = 0.1
+T = 0.1;
+A0 = [-5 1 0; 0 -10 1; -1 0 -15];
+A1 = [0 0.5 0; 0.5 0 0; 0 0 0.3];
+A  = PhasorArray(A0, A1, 'isreal', true);
+n  = size(A0, 1);
 
-% 1. Derive the Periodic Lyapunov Inequality (PLI)
-% .d(T) computes the symbolic time derivative: sum( jk*omega * Pk * exp(jk*theta) )
-H_stab = P.d(T) + A' * P + P * A;
+%% Sweep over increasing harmonic orders
+for h = [2, 5, 10]
+    % Decision variable
+    P = PhasorArray.ndsdpvar(n, n, h, 'PhasorType', 'symmetric', 'real', true);
 
-% 2. Apply Toeplitz Block (TB) formalism for exact harmonic constraints
-% The resulting matrix size is n(2h+1) x n(2h+1)
-sz_TB = size(H_stab.T_tb(h), 1);
-Constraints = [H_stab.T_tb(h) <= -1e-6 * eye(sz_TB)];
-Constraints = [Constraints, P.T_tb(h) >= 1e-6 * eye(sz_TB)];
+    % Periodic Lyapunov Inequality
+    H  = P.d(T) + A' * P + P * A;
+    sz = size(H.T_tb(h), 1);
+
+    Constraints = [ P.T_tb(h) >=  1e-6 * eye(sz), ...
+                    H.T_tb(h) <= -1e-6 * eye(sz) ];
+
+    % Solve
+    sol = optimize(Constraints, [], sdpsettings('solver', 'mosek', 'verbose', 0));
+
+    if sol.problem == 0
+        P_opt = sdpval(P);
+        fprintf('h = %d : FEASIBLE — energy(P) = %.4f\n', h, energy(P_opt));
+    else
+        fprintf('h = %d : %s\n', h, sol.info);
+    end
+end
 ```
 
-## Useful Indexing Semantics
+---
 
-- **Harmonic access**: `X{k}` where $k$ is the harmonic order returns an `sdpvar` representing that specific harmonic slice.
+## 5. Symmetry Reference
 
-## Performance Considerations
+The structure of phasor coefficients $A_k$ directly determines the time-domain properties of $A(t)$. This section summarises the correspondence — essential when choosing the right `PhasorType`.
 
-> [!WARNING]
-> **Scaling with Harmonic Order $h$:**
-> The `T_tb` operator transforms a periodic operation into a static matrix inequality of size $n(2h+1) \times n(2h+1)$. 
+### Real-valued signals ($A_{-k} = \overline{A_k}$)
+
+| $A_k$ structure | $A(t)$ property |
+|:---|:---|
+| Full (general) | Real, no symmetry |
+| Symmetric ($A_k^\top = A_k$) | Real symmetric |
+| Hermitian ($A_k^H = A_k$) | Real, $A^\top(t) = A(-t)$ |
+| Skew-symmetric ($A_k^\top = -A_k$) | Real anti-symmetric |
+| Diagonal | Real diagonal |
+
+### Complex-valued signals ($A_k$ independent)
+
+If every $A_k$ belongs to a matrix subspace (symmetric, diagonal, Toeplitz, …), then $A(t)$ stays in that subspace — but with complex-valued entries.
+
+| $A_k$ structure | $A(t)$ property |
+|:---|:---|
+| Symmetric | Complex symmetric ($A(t)^\top = A(t)$, but $\neq A(t)^H$) |
+| Skew-symmetric | Complex anti-symmetric, zero diagonal |
+| Hermitian | $A(t)^H = A(-t)$ — **not** pointwise Hermitian |
+| Diagonal | Complex diagonal |
+
+<details>
+<summary><b>Advanced: Making $A(t)$ pointwise Hermitian ($A(t) = A^H(t)$)</b></summary>
+
+For $A(t) = A^H(t)$, the phasors must satisfy $A_{-k} = A_k^H$.
+
+- With `'real', true` and `'symmetric'`, you get a **real symmetric** $A(t)$ — the simplest case.
+- For a **complex Hermitian** $A(t)$, you must assemble the harmonics manually:
+
+```matlab
+n = 5; h = 8;
+
+% Positive harmonics: arbitrary complex matrices
+A_pos = ndsdpvar(n, n, h, 'full') + 1i*ndsdpvar(n, n, h, 'full');
+% DC: Hermitian
+A0 = ndsdpvar(n, n, 'hermitian');
+
+% Assemble: A_{-k} = A_k^H
+A = PhasorArray(cat(3, flip(pagectranspose(A_pos), 3), A0, A_pos));
+```
+</details>
+
+<details>
+<summary><b>Advanced: Skew-Symmetric + Conjugate case</b></summary>
+
+When $A_k^\top = -A_k$ **and** $A_{-k} = \overline{A_k}$:
+
+- $A_0$ is real skew-symmetric.
+- $A(t)$ is a **real skew-symmetric** matrix for all $t$ (diagonal always zero).
+- Eigenvalues of $A(t)$ are purely imaginary or zero.
+
+| | Hermitian + Conjugate | Skew-symmetric + Conjugate |
+|:---|:---|:---|
+| $A(t)$ real? | Yes | Yes |
+| Diagonal of $A(t)$ | Non-zero possible | Always zero |
+| $A(t)^\top$ | $= A(-t)$ | $= -A(t)$ |
+| Eigenvalues | Real (if symmetric) | Purely imaginary |
+</details>
+
+---
+
+## 6. Performance Considerations
+
+The `.T_tb(h)` operator produces a matrix of size $n(2h+1) \times n(2h+1)$. SDP solvers scale roughly as $O(n^3 h^3)$ per iteration.
 
 ![Toeplitz Block Structure](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/toeplitz_structure_spy.svg?raw=true)
 
-> - **Memory:** Toeplitz constructions scale as $O(h^2)$.
-> - **Solver Complexity:** Standard SDP solvers (MOSEK, SeDuMi) typically scale cubically with the size of the constraint. 
-> - **Recommendation:** For very high $h$ (> 100), consider using frequency-domain discretization or localized constraints to maintain performance.
+| $n$ | $h$ | LMI size | Approx. solve time* |
+|:---:|:---:|:---:|:---|
+| 3 | 5 | 33 × 33 | < 1 s |
+| 3 | 20 | 123 × 123 | ~ 5 s |
+| 6 | 20 | 246 × 246 | ~ 30 s |
+| 6 | 50 | 606 × 606 | minutes |
+
+*Rough order of magnitude with MOSEK on a modern laptop.
+
+> [!TIP]
+> **Practical guideline:** start with a small $h$ to validate feasibility, then increase. Use `pageEnergy` to check whether the high harmonics of your system carry negligible energy — if they do, a smaller $h$ is sufficient.
