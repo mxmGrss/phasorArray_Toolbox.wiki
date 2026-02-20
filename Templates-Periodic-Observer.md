@@ -15,7 +15,9 @@ Templates for state estimation in periodic systems — the **dual** of the contr
 ## 1. Periodic Kalman Filter (LMI)
 
 Designs a periodic observer gain $L(\theta)$ for the system
-$$\dot x = A(t)x + B(t)u + w, \qquad y = C(t)x + v$$
+
+$$\begin{cases} \dot x &= A(t)x + B(t)u + w, \\\\ y &= C(t)x + v \end{cases}$$
+
 by solving the **dual Lyapunov / Riccati inequality** so that the estimation error $e = x - \hat x$ with $\dot{\hat x} = A\hat x + Bu + L(y - C\hat x)$ converges to zero.
 
 ### Mathematical formulation (dual of Schur LQR)
