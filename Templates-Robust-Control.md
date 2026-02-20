@@ -256,23 +256,23 @@ Here $\omega$ is a **known scheduling parameter** (vertices of the polytope), wh
 ### Background: general S-procedure with D-scaling
 
 Consider the uncertain interconnection:
-$$\dot x = Ax + Bw, \qquad z = Cx, \qquad w = \Delta\,z, \qquad \|\Delta\|^2 \leq \beta$$
+$$\begin{case}\dot x = Ax + Bw, \\\\ z = Cx, \\\\ w = \Delta  z, \\\\ \|\Delta\|^2 \leq \beta\end{case}$$
 
-Using the S-procedure on the Lyapunov function $V = x^H P x$ with the supply rate $\beta\,z^H D z - w^H D w \geq 0$, stability is guaranteed if $\exists\;P > 0,\;D > 0$:
+Using the S-procedure on the Lyapunov function $V = x^H P x$ with the supply rate $\beta  z^H D z - w^H D w \geq 0$, stability is guaranteed if $\exists\;P > 0,\;D > 0$:
 
-$$\begin{bmatrix} A^H P + PA + \beta\,C^H DC & PB \\\\ B^H P & -D \end{bmatrix} < 0$$
+$$\begin{bmatrix} A^H P + PA + \beta  C^H DC & PB \\\\ B^H P & -D \end{bmatrix} < 0$$
 
 The largest feasible $\beta^*$ gives the robustness margin $\|\Delta\|_{\max} = \sqrt{\beta^*}$.
 
 **D-scaling must commute with $\Delta$**: $D\Delta = \Delta D$.
 - $\Delta = \delta I$ (scalar): $D$ is **free** (any Hermitian positive definite).
 - $\Delta = \mathrm{diag}(\delta_1 I_{n_1},\dots,\delta_k I_{n_k})$ (block-diagonal): $D = \mathrm{diag}(D_1,\dots,D_k)$, block-conformal.
-- $\Delta \in \mathbb{C}^{n\times n}$ (full): $D = d\,I$ (scalar), reducing to $H_\infty$ analysis.
+- $\Delta \in \mathbb{C}^{n\times n}$ (full): $D = d  I$ (scalar), reducing to $H_\infty$ analysis.
 
 ### Multiplicative uncertainty (template below)
 
 The template implements the special case $B = I$, $C = A$ (multiplicative perturbation on the plant):
-$$\dot x = Ax + w, \quad z = Ax, \quad w = \delta\,z$$
+$$\dot x = Ax + w, \quad z = Ax, \quad w = \delta  z$$
 i.e. $\dot x = (1+\delta)Ax$. Since $\delta$ is scalar, $D$ is free.
 
 ### Harmonic-domain extension
