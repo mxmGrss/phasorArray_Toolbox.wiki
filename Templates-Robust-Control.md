@@ -87,7 +87,7 @@ $$\min_{\substack{\mathcal{P}>0,\;\mathcal{Y}}}\; \gamma + \mathrm{tr}(\mathcal{
 $$\text{s.t.}\quad \mathcal{P} > 0, \quad
 \begin{bmatrix}\mathcal{X} & \mathcal{R}^{1/2}\mathcal{Y} \\\\ \mathcal{Y}^H \mathcal{R}^{1/2} & \mathcal{P}\end{bmatrix} \geq 0$$
 
-For each vertex $`\omega_i$, with $\mathcal{A}_i = \mathcal{A}_0 + \omega_i \mathcal{A}_1 - \omega_i \mathcal{N}`$ and $`\mathcal{B}_i = \mathcal{B}_0 + \omega_i \mathcal{B}_1`$:
+For each vertex $`\omega_i`$, with $`\mathcal{A}_i = \mathcal{A}_0 + \omega_i \mathcal{A}_1 - \omega_i \mathcal{N}`$ and $`\mathcal{B}_i = \mathcal{B}_0 + \omega_i \mathcal{B}_1`$:
 
 $$\mathcal{A}_i \mathcal{P} + \mathcal{P} \mathcal{A}_i^H - \mathcal{B}_i \mathcal{Y} - \mathcal{Y}^H \mathcal{B}_i^H + \mathcal{D}_w \mathcal{D}_w^H < 0$$
 
