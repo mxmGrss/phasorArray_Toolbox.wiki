@@ -235,7 +235,7 @@ sys_cl = PhasorSS(A_ext, B_ext, C_ext, D_ext, [], ...
 % Set LPV: θ = x(end), the last state IS the scheduling parameter
 sys_cl = sys_cl.setLPV(@(t, x, u) x(end));
 
-plot(sys_cl, false)   % PhasorSS Bode-like visualisation
+plot(sys_cl, false)   % PhasorSS - visualisation of A B C D (theta) matrices
 ```
 
 ![PhasorSS closed-loop [A,B;C,D](θ)](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/spmsm_phasorss_bode.svg?raw=true)
