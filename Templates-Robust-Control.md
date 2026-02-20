@@ -15,8 +15,8 @@ Tests whether a **common Lyapunov function** $P(\theta) > 0$ exists such that th
 
 ### Mathematical formulation
 
-$$P = P^\top > 0$$
-$$\bigl(A_0 + \omega_i A_1\bigr)^\top P + P \bigl(A_0 + \omega_i A_1\bigr) - \omega_i\bigl(N^\top P - P N\bigr) < 0 \qquad \forall\; i \in \{1,2\}$$
+$$\mathcal{P} = \mathcal{P}^H > 0$$
+$$\bigl(\mathcal{A}_0 + \omega_i \mathcal{A}_1\bigr)^\top \mathcal{P} + \mathcal{P} \bigl(\mathcal{A}_0 + \omega_i \mathcal{A}_1\bigr) + \omega_i\bigl(\mathcal{N} \mathcal{P} - \mathcal{P} \mathcal{N}\bigr) < 0 \qquad \forall\; i \in \{1,2\}$$
 
 ### Template
 
