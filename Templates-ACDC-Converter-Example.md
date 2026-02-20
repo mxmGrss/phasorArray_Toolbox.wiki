@@ -22,14 +22,14 @@ A three-phase grid-tied AC/DC converter with line inductance $L_\mathrm{g}$, res
 
 The average model under abc reference frame (balanced operation, $e_a + e_b + e_c = 0$) is:
 
-$$\begin{cases} L_\mathrm{g} \dfrac{\mathrm{d}}{\mathrm{d}t} i_\mathrm{abc} = -r_\mathrm{g}\, i_\mathrm{abc} - C_{33}\, d_\mathrm{abc}\, v_\mathrm{dc} - e_\mathrm{abc} \\\\[6pt] C \dfrac{\mathrm{d}}{\mathrm{d}t} v_\mathrm{dc} = d_\mathrm{abc}^\top i_\mathrm{abc} - i_\mathrm{load} \end{cases}$$
+$$\begin{cases} L_\mathrm{g} \dfrac{\mathrm{d}}{\mathrm{d}t} i_\mathrm{abc} = -r_\mathrm{g}  i_\mathrm{abc} - C_{33}  d_\mathrm{abc}  v_\mathrm{dc} - e_\mathrm{abc} \\\\[6pt] C \dfrac{\mathrm{d}}{\mathrm{d}t} v_\mathrm{dc} = d_\mathrm{abc}^\top i_\mathrm{abc} - i_\mathrm{load} \end{cases}$$
 
 where:
-- $d_\mathrm{abc} = [d_a,\, d_b,\, d_c]^\top \in [0,1]^3$ are the duty cycles (control inputs),
+- $d_\mathrm{abc} = [d_a,  d_b,  d_c]^\top \in [0,1]^3$ are the duty cycles (control inputs),
 - $C_{33} = I_3 - \tfrac{1}{3}\mathbf{1}_3$ is the Laplacian matrix enforcing Kirchhoff's law,
 - $e_\mathrm{abc}$ is the balanced three-phase grid voltage.
 
-This is a **bilinear** system $\dot x = Ax + G(x)\,d + B\,v$ with state $x = [i_\mathrm{abc};\; v_\mathrm{dc}]$, disturbance $v = [e_\mathrm{abc};\; i_\mathrm{load}]$.
+This is a **bilinear** system $\dot x = Ax + G(x) d + B v$ with state $x = [i_\mathrm{abc};\; v_\mathrm{dc}]$, disturbance $v = [e_\mathrm{abc};\; i_\mathrm{load}]$.
 
 ```matlab
 %% 1a. Converter parameters
@@ -82,7 +82,7 @@ $$T_k(t) = \frac{2}{3}\begin{bmatrix} \cos(k\theta) & \cos\bigl(k(\theta-\tfrac{
 
 where $\theta = \omega t$ is the electrical angle.
 
-Applying $T_k$ to the three-phase current yields $i_{\mathrm{dq}_k} = T_k(t)\, i_\mathrm{abc}$.
+Applying $T_k$ to the three-phase current yields $i_{\mathrm{dq}_k} = T_k(t)  i_\mathrm{abc}$.
 
 **Key property:** if $i_\mathrm{abc}$ has a non-zero $k$-th phasor, then $\langle i_{\mathrm{dq}_k}\rangle_0 \neq 0$ — the **DC component** of $i_{\mathrm{dq}_k}$ reveals the $k$-th harmonic content of the abc currents.
 
@@ -142,7 +142,7 @@ stem(Cout);   sgtitle('C(t) — harmonic content');
 
 In the harmonic domain, the output equation becomes:
 
-$$Y = \mathcal{C}\, X, \qquad \mathcal{C} = \mathcal{T}(C)$$
+$$Y = \mathcal{C}  X, \qquad \mathcal{C} = \mathcal{T}(C)$$
 
 Since each $T_k$ is periodic, $\mathcal{C}$ is a **constant** Toeplitz-block matrix. Harmonic modeling thus unifies all the rotating frames into a **single time-invariant output equation**, enabling the design of one controller that simultaneously addresses multiple harmonic objectives — instead of separate PI controllers summed at the output.
 
@@ -171,13 +171,13 @@ figure; spy(C_TB); title('Sparsity of \mathcal{C} = \mathcal{T}(C)');
 
 The harmonic model is obtained by applying the sliding Fourier decomposition $\mathcal{F}$ with period $T = 1/f$. For the bilinear system, the harmonic model reads:
 
-$$\dot X = (\mathcal{A} - \mathcal{N}) X + \mathcal{G}(X)\,D + \mathcal{B}\,V$$
+$$\dot X = (\mathcal{A} - \mathcal{N}) X + \mathcal{G}(X) D + \mathcal{B} V$$
 
 where $\mathcal{N} = I_n \otimes \mathrm{diag}(j k \omega)$ is the frequency-shift operator.
 
 The **nominal setpoint** is determined from the steady-state dq equations with $v_\mathrm{dc} = v_\mathrm{dc,ref}$ and $i_q = 0$ (unity power factor):
 
-$$V_{\mathrm{dc},0} = v_\mathrm{dc,ref}, \quad I_{a,1} = \tfrac{1}{\sqrt{6}}(i_d - j\, i_q), \quad D_{a,0} = 0.5, \quad D_{a,1} = \tfrac{1}{\sqrt{6}}(d_d - j\, d_q)$$
+$$V_{\mathrm{dc},0} = v_\mathrm{dc,ref}, \quad I_{a,1} = \tfrac{1}{\sqrt{6}}(i_d - j  i_q), \quad D_{a,0} = 0.5, \quad D_{a,1} = \tfrac{1}{\sqrt{6}}(d_d - j  d_q)$$
 
 The three phases are related by the phase-shift operator: $X_b = \mathcal{S}_{-2\pi/3} X_a$, $X_c = \mathcal{S}_{+2\pi/3} X_a$.
 
@@ -256,17 +256,17 @@ fprintf('Equilibrium residual (should be ~0): %.2e\n', ...
 
 The error dynamics around the setpoint is:
 
-$$\dot{\overline{X}} = (\mathcal{A} + \mathcal{A}(\mathcal{D}^e) - \mathcal{N})\,\overline{X} + \mathcal{G}(X)\,\overline{D}$$
+$$\dot{\overline{X}} = (\mathcal{A} + \mathcal{A}(\mathcal{D}^e) - \mathcal{N}) \overline{X} + \mathcal{G}(X) \overline{D}$$
 
 We solve the harmonic Lyapunov equation:
 
-$$(\mathcal{A} + \mathcal{A}(\mathcal{D}^e) - \mathcal{N})^* \mathcal{P} + \mathcal{P}\,(\mathcal{A} + \mathcal{A}(\mathcal{D}^e) - \mathcal{N}) + \mathcal{Q} = 0$$
+$$(\mathcal{A} + \mathcal{A}(\mathcal{D}^e) - \mathcal{N})^* \mathcal{P} + \mathcal{P} (\mathcal{A} + \mathcal{A}(\mathcal{D}^e) - \mathcal{N}) + \mathcal{Q} = 0$$
 
 The stabilizing state feedback is:
 
-$$D = D^e - H_1\, \mathcal{G}^*(X)\, \mathcal{P}\,(X - X^e)$$
+$$D = D^e - H_1  \mathcal{G}^*(X)  \mathcal{P} (X - X^e)$$
 
-In the time domain: $d = d^e - H_1\, G(x)^\top P\,(x - x^e)$ with $P(t)$ a $T$-periodic gain matrix.
+In the time domain: $d = d^e - H_1  G(x)^\top P (x - x^e)$ with $P(t)$ a $T$-periodic gain matrix.
 
 ```matlab
 %% 4a. Build the error dynamics matrix  Â = A + A(D^e)
@@ -302,7 +302,7 @@ H1 = (1/50) / sigma_max_GP;
 fprintf('Stabilizing gain H1 = %.4f\n', H1);
 ```
 
-At this point, the control $d = d^e(t) - H_1\, G(x)^\top P(t)\, (x - x^e(t))$ provides **global asymptotic stability** of the periodic setpoint trajectory.
+At this point, the control $d = d^e(t) - H_1  G(x)^\top P(t)  (x - x^e(t))$ provides **global asymptotic stability** of the periodic setpoint trajectory.
 
 ---
 
@@ -312,15 +312,15 @@ The multi-frequency output matrix $C(t)$ from §2 is the key ingredient for inte
 
 The integrator dynamics are simply:
 
-$$\dot z = L\,\bigl(C(t)\,\overline{x} - r\bigr)$$
+$$\dot z = L \bigl(C(t) \overline{x} - r\bigr)$$
 
 where $L$ is a block-diagonal gain matrix and $r$ is the reference. In the harmonic domain:
 
-$$\dot Z = -\mathcal{N}\,Z + \mathcal{L}\,\mathcal{C}\,(\overline{X} - R)$$
+$$\dot Z = -\mathcal{N} Z + \mathcal{L} \mathcal{C} (\overline{X} - R)$$
 
 The frequency-shift operator $\mathcal{N}$ naturally handles the periodicity. The forwarding matrix $M$ is the Toeplitz solution of the Sylvester equation:
 
-$$-\mathcal{N}\,\mathcal{M} - \mathcal{M}\,(\mathcal{A} + \mathcal{A}(\mathcal{D}^e) - \mathcal{N}) + \mathcal{L}\,\mathcal{C} = 0$$
+$$-\mathcal{N} \mathcal{M} - \mathcal{M} (\mathcal{A} + \mathcal{A}(\mathcal{D}^e) - \mathcal{N}) + \mathcal{L} \mathcal{C} = 0$$
 
 ```matlab
 %% 5a. Reuse C(t) from §2 (multi-frequency output matrix)
@@ -368,7 +368,7 @@ fprintf('Forwarding gain β = %.4f\n', beta);
 
 The complete harmonic control (forwarding + integral) is:
 
-$$D = D^e - H_1\,\mathcal{G}^*(X)\left[\mathcal{P}\,\overline{X} - \mathcal{M}^*\, H_2\,(Z - \mathcal{M}\,\overline{X})\right]$$
+$$D = D^{e} - H_{1} \mathcal{G}^{*}(X) \left[ \mathcal{P} \overline{X} - \mathcal{M}^{*}  H_{2} (Z - \mathcal{M} \overline{X}) \right ]$$
 
 ---
 
@@ -376,9 +376,9 @@ $$D = D^e - H_1\,\mathcal{G}^*(X)\left[\mathcal{P}\,\overline{X} - \mathcal{M}^*
 
 The harmonic control has a guaranteed time-domain counterpart (coincidence condition):
 
-$$d(t) = d^e(t) - H_1\, G(x)^\top \left[P(t)\,\overline{x} - M(t)^\top H_2\,(z - M(t)\,\overline{x})\right]$$
+$$d(t) = d^e(t) - H_1  G(x)^\top \left[P(t) \overline{x} - M(t)^\top H_2 (z - M(t) \overline{x})\right]$$
 
-with integrator dynamics $\dot z = L\,C(t)\,\overline{x}$ (no oscillator, $O = 0$: the $T_k$ transforms in $C(t)$ handle the harmonic demodulation).
+with integrator dynamics $\dot z = L C(t) \overline{x}$ (no oscillator, $O = 0$: the $T_k$ transforms in $C(t)$ handle the harmonic demodulation).
 
 The periodic matrices $P(t)$ and $M(t)$ are reconstructed from their truncated Fourier coefficients.
 
@@ -485,7 +485,7 @@ end
 
 > [!TIP]
 > **Key points (IECON structure with $O = 0$):**
-> - The system is **bilinear** ($G(x)\,d$), not linear. The stabilizing control uses the Lyapunov-based structure $D = D^e - H_1 G^*(X) P \overline{X}$, which exploits the bilinear structure for global stability.
+> - The system is **bilinear** ($G(x) d$), not linear. The stabilizing control uses the Lyapunov-based structure $D = D^e - H_1 G^*(X) P \overline{X}$, which exploits the bilinear structure for global stability.
 > - The **forwarding** approach adds integral actions without destroying global stability — unlike naive integrators on bilinear systems.
 > - The $T_k$ transforms in $C(t)$ demodulate each targeted harmonic into a **DC quantity** → **pure integrators** ($O = 0$) replace resonant oscillators.
 > - This is equivalent to MSRF (multiple synchronous reference frame) PI controllers, but unified in a single harmonic domain model with guaranteed stability.
