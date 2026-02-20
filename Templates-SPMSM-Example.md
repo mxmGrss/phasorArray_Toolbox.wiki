@@ -10,6 +10,7 @@ End-to-end template: model a 3-phase Surface-mounted PMSM in αβ coordinates, d
 
 > [!NOTE]
 > This template requires YALMIP + MOSEK for the LMI step and the Control System Toolbox for `lpvss`/`lsim`.
+> The full runnable script is available in [`Exemples/SPMSM_template.m`](../blob/main/Exemples/SPMSM_template.m).
 
 ---
 
@@ -22,8 +23,6 @@ $$\frac{\mathrm d}{\mathrm d t}\begin{bmatrix}i_{abc} \\ \omega\end{bmatrix} = \
 Applying the power-invariant Concordia transform and dropping the zero-sequence yields a **3-state αβ model** with states $(i_\alpha,\,i_\beta,\,\omega_m)$, inputs $(v_\alpha,\,v_\beta)$.
 
 ```matlab
-%% ── 1. SPMSM αβ Model ──────────────────────────────────────────────────
-
 %% 1a. Motor parameters
 param.r     = 0.5;         % stator resistance [Ω]
 param.L     = 1.5e-3;      % stator inductance [H]  (constant for SPMSM)
@@ -45,6 +44,15 @@ bemf_a = -ScalarPhasorArray(bemf_phasors, 'isreal', true);
 bemf_abc = bemf_a.PhaseShift([0; -2*pi/3; 2*pi/3]);   % 3×1 PhasorArray
 bemf_abc = bemf_abc * param.psi_f * param.pp;           % scale to physical units
 
+plot(bemf_abc)     % time-domain view
+stem(bemf_abc)     % harmonic content
+```
+
+![Back-EMF time-domain](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/spmsm_bemf_abc_time.svg?raw=true)
+
+![Back-EMF harmonic spectrum](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/spmsm_bemf_abc_stem.svg?raw=true)
+
+```matlab
 %% 1d. abc state-space  (4 states: i_a, i_b, i_c, ω_m)
 A_abc = [-param.r/param.L * PhasorArray(eye(3)),  -1/param.L * bemf_abc;
           bemf_abc'/param.J,                       -param.Bf/param.J];
@@ -62,9 +70,6 @@ B_ab0w = T_full * B_abc * C32';
 % Extract αβω (rows/cols [1,2,4] — drop zero-sequence index 3)
 A = A_ab0w{[1 2 4], [1 2 4]};    % 3×3 PhasorArray
 B = B_ab0w{[1 2 4], [1 2]};      % 3×2 PhasorArray
-
-fprintf('αβ model: %d states, %d inputs, %d harmonics\n', ...
-    size(A,1), size(B,2), (size(A,3)-1)/2);
 ```
 
 ---
@@ -77,11 +82,9 @@ The augmented state is $\tilde x = [i_\alpha,\;i_\beta,\;\omega_m,\;z]^T$ with:
 
 $$\dot{\tilde x} = \underbrace{\begin{bmatrix} A & 0 \\ C_\omega & 0 \end{bmatrix}}_{\tilde A(\theta)}\tilde x + \underbrace{\begin{bmatrix} B \\ 0 \end{bmatrix}}_{\tilde B(\theta)} u$$
 
-where $C_\omega = [0,\;0,\;1,\;0]$ selects the speed state.
+where $C_\omega = [0,\;0,\;1]$ selects the speed state.
 
 ```matlab
-%% ── 2. Augmented System (integral action on speed) ─────────────────────
-
 nx = size(A,1);   nu = size(B,2);
 
 % Speed selection row
@@ -95,7 +98,6 @@ B_aug = [B;
          PhasorArray(zeros(1,nu))];
 
 nx_aug = size(A_aug, 1);   % = 4
-fprintf('Augmented system: %d states (3 plant + 1 integrator)\n', nx_aug);
 ```
 
 ---
@@ -104,37 +106,31 @@ fprintf('Augmented system: %d states (3 plant + 1 integrator)\n', nx_aug);
 
 The model is **frequency-affine**: $\tilde A(\theta, \omega) = \tilde A_0(\theta) + \omega\,\tilde A_1(\theta)$, because $\theta = \omega t$ and the period $T = 2\pi/\omega$ varies with speed.
 
-Decompose `A_aug` into its DC part $A_0$ and the coefficient of $\omega$ (which is the identity contribution from the angle dependency):
+For the SPMSM with constant inductance, $\tilde A_1 = 0$ — the frequency dependence enters only through the derivative operator $\mathcal N(\omega) = \mathrm{diag}(jk\omega)\otimes I_n$ in the lifted domain.
 
 ```matlab
-%% ── 3. Polytopic LQR ───────────────────────────────────────────────────
-
 %% 3a. Frequency-affine decomposition
-%  The αβ model A(θ) has the property that at electrical frequency ω:
-%    d/dt x = A(θ)x  with θ = ωt
-%  In the lifted domain: (A_T − ωN)X = 0,  so the "effective" dynamics
-%  is A_T at period T = 2π/ω.
-%
-%  For the frequency-affine form  Ã₀ + ω Ã₁, we set:
-%    A0 = A_aug    (the full periodic matrix, evaluated at T = 2π/ω)
-%    A1 = 0        (for SPMSM with constant L, no explicit ω-dependence in A)
-%  The frequency dependence enters only through N(ω) = diag(jk·ω) in the lifted domain.
-
 A0 = A_aug;
 A1 = PhasorArray(zeros(nx_aug));     % no explicit ω-affine term for SPMSM with constant L
 
 B0 = B_aug;
 B1 = PhasorArray(zeros(nx_aug, nu));
 
+plot(A0)   % visualise the periodic augmented dynamics
+```
+
+![Augmented system A₀(θ)](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/spmsm_A0_time.svg?raw=true)
+
+```matlab
 %% 3b. Operating range
 omega_bornes = [100, 3000] * 2*pi / 60;   % [RPM] → [rad/s electrical]
 omega_bornes = omega_bornes * param.pp;     % mechanical → electrical
 
 %% 3c. LQR weights
-Q_lqr = PhasorArray(diag([1, 1, 100, 500]));   % penalise speed error and integrator
-R_lqr = PhasorArray(eye(nu));                   % control effort
+Q_lqr = PhasorArray(diag([10, 10, 100, 50000]));   % penalise speed error and integrator
+R_lqr = PhasorArray(eye(nu));                       % control effort
 
-Dw = PhasorArray(eye(nx_aug));                  % disturbance input matrix
+Dw = PhasorArray(eye(nx_aug));                      % disturbance input matrix
 
 %% 3d. LMI synthesis
 hP   = 10;    % Lyapunov harmonic order
@@ -146,7 +142,7 @@ X = PhasorArray.ndsdpvar(nu, nu, hP);
 sdpvar gam;
 
 PTB  = P.T_tb(hlmi);
-DwTB = (Dw * Dw').T_tb(hlmi);
+DwTB = T_tb((Dw * Dw'), hlmi);
 
 F = [PTB >= 1e-6 * eye(size(PTB))];
 
@@ -158,8 +154,8 @@ for ii = 1:numel(omega_bornes)
     Ai = A0 + omega_i * A1;
     Bi = B0 + omega_i * B1;
 
-    AiP  = (Ai * P).T_tb(hlmi);
-    BiY  = (Bi * Y).T_tb(hlmi);
+    AiP  = T_tb((Ai * P), hlmi);
+    BiY  = T_tb((Bi * Y), hlmi);
     Pdot = Ni * PTB - PTB * Ni;
 
     G1 = -(AiP + AiP') + Pdot + (BiY + BiY') - DwTB;
@@ -181,65 +177,85 @@ end
 
 K = sdpval(Y) / sdpval(P);
 K = K.reduce('reduceMethod', 'relative', 'reduceThreshold', 1e-4);
-fprintf('Controller K has %d harmonics\n', (size(K,3)-1)/2);
-
-figure; stem(K); sgtitle('Gain-scheduled K(\theta)');
 ```
+
+The resulting gain-scheduled controller $K(\theta)$:
+
+```matlab
+stem(K);   sgtitle('Gain-scheduled K(\theta)');
+plot(K)    % time-domain reconstruction
+plot(P)    % Lyapunov function
+```
+
+![Controller K — harmonic spectrum](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/spmsm_K_stem.svg?raw=true)
+
+![Controller K — time-domain](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/spmsm_K_time.svg?raw=true)
+
+![Lyapunov matrix P(θ)](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/spmsm_P_time.svg?raw=true)
 
 ---
 
 ## 4. Closed-loop PhasorSS & LPV simulation
 
-Build the closed-loop interconnection, expand with the angle state $\dot\theta = \omega$, and simulate as an LPV system where the scheduling parameter $\theta$ is a state.
+Build the closed-loop interconnection, expand with the angle state $\dot\theta = \omega_m \cdot p_p$, and simulate as an LPV system where the scheduling parameter $\theta$ is a state.
+
+The extended state vector is $x_\mathrm{ext} = [i_\alpha,\;i_\beta,\;\omega_m,\;z,\;\theta]^T$. The speed reference $\omega^*$ enters as a third input feeding the integrator:
+
+$$\dot x_\mathrm{ext} = \begin{bmatrix} \tilde A - \tilde B K & 0 \\ [0,\;0,\;p_p,\;0] & 0 \end{bmatrix} x_\mathrm{ext} + \begin{bmatrix} \tilde B & \begin{smallmatrix}0\\0\\0\\-1\\0\end{smallmatrix} \\ 0 & 0 \end{bmatrix}\begin{bmatrix}v_{\alpha\beta}\\\omega^*\end{bmatrix}$$
 
 ```matlab
-%% ── 4. Closed-Loop & LPV Simulation ────────────────────────────────────
-
 %% 4a. Close the loop: Ã_cl = Ã − B̃K
 A_cl = A_aug - B_aug * K;     % 4×4 PhasorArray (closed-loop)
 
-%% 4b. Expand with angle state: dθ/dt = ω
-%  New state vector: x_ext = [i_α; i_β; ω_m; z; θ]
-%  The θ row is [0 0 0 0 0] (θ does not affect the electrical dynamics)
-%  but dθ/dt = ω_m·p (electrical speed = mechanical speed × pole pairs)
-%
-%  ẋ_ext = [A_cl, 0; C_theta, 0] x_ext + [B_cl; 0] r
-%  where C_theta = [0, 0, param.pp, 0] selects ω_mech and converts to ω_elec
-
+%% 4b. Expand with angle state: dθ/dt = ω_m · pp
 nx_ext = nx_aug + 1;
 
 A_ext = [A_cl,                               PhasorArray(zeros(nx_aug, 1));
          PhasorArray([0, 0, param.pp, 0]),   PhasorArray(0)];
 
-% Input: speed reference for the integrator (enters as -ω* in the z-dot equation)
-% For simplicity, use no external input during free simulation
-B_ext = [B_aug; PhasorArray(zeros(1, nu))];
+% B_ext: voltage inputs (from B_aug) + speed reference (enters z-dot as -ω*)
+B_ext = [[B_aug; PhasorArray(zeros(1, nu))] [zeros(3,1) ; -1  ; 0]];
 
 % Output: all states
 C_ext = PhasorArray(eye(nx_ext));
 D_ext = PhasorArray(zeros(nx_ext, nu));
 
+plot(A_ext)   % visualise extended closed-loop dynamics
+```
+
+![Extended closed-loop A(θ)](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/spmsm_A_ext_time.svg?raw=true)
+
+```matlab
 %% 4c. Build PhasorSS and set LPV mode
 sys_cl = PhasorSS(A_ext, B_ext, C_ext, D_ext, [], ...
     'StateName', {'i_α', 'i_β', 'ω_m', 'z', 'θ'}, ...
     'OutputName', {'i_α', 'i_β', 'ω_m', 'z', 'θ'}, ...
-    'InputName', {'v_α', 'v_β'});
+    'InputName', {'v_α', 'v_β', 'ω_r'});
 
 % Set LPV: θ = x(end), the last state IS the scheduling parameter
 sys_cl = sys_cl.setLPV(@(t, x, u) x(end));
 
-%% 4d. Simulate
-omega_0  = 1000 * 2*pi/60 * param.pp;    % initial electrical speed [rad/s]
-theta_0  = 0;                              % initial angle
-x0 = [0; 0; omega_0/param.pp; 0; theta_0];  % [iα; iβ; ωm; z; θ]
+plot(sys_cl, false)   % PhasorSS Bode-like visualisation
+```
 
-t_sim = linspace(0, 0.5, 5000);           % 0.5 s simulation
-u_sim = zeros(length(t_sim), nu);          % no external voltage (closed-loop handles it)
+![PhasorSS closed-loop [A,B;C,D](θ)](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/spmsm_phasorss_bode.svg?raw=true)
+
+```matlab
+%% 4d. Simulate — speed ramp from 0 to 800 RPM over 2 s
+omega_0  = 0;                              % start from standstill
+theta_0  = 0;
+x0 = [0; 0; omega_0/param.pp; 0; theta_0];
+
+t_sim = linspace(0, 3, 5000);
+u_sim = zeros(length(t_sim), nu+1);
+
+% Speed reference: ramp from 0 to 800 RPM over [0, 2] s, then constant
+u_sim(:,end) = 800/60*2*pi .* ((t_sim)/2.*(t_sim<=2) + (t_sim>2)) ...
+               + omega_0 / param.pp;
 
 [y, t_out, x_out] = lsim(sys_cl, t_sim, u_sim, x0);
 
 %% 4e. Plot results
-figure;
 subplot(3,1,1);
 plot(t_out, x_out(:,1), t_out, x_out(:,2));
 ylabel('Current [A]'); legend('i_\alpha', 'i_\beta');
@@ -247,13 +263,17 @@ title('Closed-loop SPMSM — LPV simulation');
 
 subplot(3,1,2);
 plot(t_out, x_out(:,3) * 60/(2*pi));
-ylabel('Speed [RPM]'); legend('\omega_m');
+hold on;
+plot(t_out, u_sim(:,end) * 60/(2*pi));
+ylabel('Speed [RPM]'); legend('\omega_m', '\omega_r');
 
 subplot(3,1,3);
 plot(t_out, mod(x_out(:,5), 2*pi));
 ylabel('\theta [rad]'); xlabel('Time [s]');
 legend('\theta_{elec}');
 ```
+
+![Closed-loop LPV simulation](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/spmsm_simulation.svg?raw=true)
 
 > [!TIP]
 > **Key points:**
