@@ -31,7 +31,7 @@ The multiplication of two time-domain signals $y(t) = A(t)x(t)$ corresponds to a
 
 $$ {Y} = \mathcal{A} {X} $$
 
-where $`X = \mathcal{F}(x)`$ is the fourier decomposition of x(t), and the toeplitz matrix $\mathcal{A}$ has the structure:
+where $`X = \mathcal{F}(x)`$ is the fourier decomposition of x(t), and the toeplitz matrix $\mathcal{A}$ has the Block Toeplitz Stucture :
 
 $$
 \mathcal{A} = \begin{bmatrix}
@@ -40,6 +40,17 @@ $$
 \dots & A_1 & A_0 & A_{-1} & \dots \\\\
 \dots & A_2 & A_1 & A_0 & \dots \\\\
 \dots & \vdots & \vdots & \vdots & \ddots
+\end{bmatrix}
+$$
+
+Or in a Toeplitz Block formalism : 
+
+
+$$
+\mathcal{A} = \begin{bmatrix}
+\mathcal{T}(a_{11}) & \mathcal{T}(a_{12}) & \ldots & \ldots & \mathcal{T}(a_{1m}) \\\\
+\dots &  \dots &  \dots&  \dots & \dots \\\\
+\mathcal{T}(a_{n1}) & \ldots & \ldots &\ldots  & \mathcal{T}(a_{nm}) 
 \end{bmatrix}
 $$
 
