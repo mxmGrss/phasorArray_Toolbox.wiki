@@ -263,7 +263,7 @@ The largest feasible $\beta^*$ gives the robustness margin $|\delta|_{\max} = \s
 
 ### Harmonic-domain extension
 
-At each polytope vertex $\omega_i$, the lifted nominal dynamics is $`\mathcal{A}_i = \mathcal{T}_{tb}(A_i) - \omega_i\mathcal{N}`$ with $`A_i = A_0 + \omega_i A_1`$. The multiplicative uncertainty acts on the **plant** $`A_i(\theta)`$ (not on the derivative operator $\mathcal{N}$), so the uncertainty channel output is $\hat{\mathcal{A}}_i = \mathcal{T}_{tb}(A_i)$ (without $\mathcal{N}$).
+At each polytope vertex $\omega_i$, the lifted nominal dynamics is $`\mathcal{A}_i = \mathcal{T}_{tb}(A_i) - \omega_i\mathcal{N}`$ with $`A_i = A_0 + \omega_i A_1`$. The multiplicative uncertainty acts on the **plant** $`A_i(\theta)`$ (not on the derivative operator $\mathcal{N}$), so the uncertainty channel output is $`\hat{\mathcal{A}}_i = \mathcal{T}_{tb}(A_i)`$ (without $`\mathcal{N}`$).
 
 Find the largest $\beta$ such that $\exists\;\mathcal{P} = \mathcal{P}^H > 0,\;\mathcal{D} = \mathcal{D}^H > 0$, for every vertex $\omega_i$:
 
