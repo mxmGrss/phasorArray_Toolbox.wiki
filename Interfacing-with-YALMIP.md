@@ -4,7 +4,7 @@
 
 The PhasorArray Toolbox integrates with **[YALMIP](https://yalmip.github.io/)** to solve **Linear Matrix Inequality (LMI)** problems directly on periodic systems. The idea is simple:
 
-1. **Declare** periodic decision variables (e.g., a Lyapunov matrix $`P(t)`$) as `PhasorArray` objects whose coefficients are YALMIP `sdpvar`.
+1. **Declare** periodic decision variables (e.g., a Lyapunov matrix $`P(t)`$ ) as `PhasorArray` objects whose coefficients are YALMIP `sdpvar`.
 2. **Build** constraints using the same arithmetic (`+`, `*`, `'`, `.d(T)`) as for numeric `PhasorArray` objects.
 3. **Lift** periodic inequalities into static LMIs via the Toeplitz-Block formalism (`.T_tb(h)`).
 4. **Solve** with a standard SDP solver (MOSEK, SeDuMi, SDPT3).
