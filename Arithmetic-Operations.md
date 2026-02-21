@@ -1,6 +1,6 @@
 # Arithmetic & Operations
 
-This page explains what each arithmetic operation **actually does** to the harmonic coefficients of `PhasorArray` objects. Understanding these semantics is essential: some operations (like `*`) involve harmonic convolution and **increase** the number of harmonics, while others (like `inv`) go through the time domain.
+This page explains what each arithmetic operation **actually does** to the harmonic coefficients of `PhasorArray` objects. Some operations (like `*`) involve harmonic convolution and **increase** the number of harmonics, while others (like `inv`) go through the time domain.
 
 ---
 

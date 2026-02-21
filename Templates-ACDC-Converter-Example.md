@@ -84,7 +84,7 @@ where $\theta = \omega t$ is the electrical angle.
 
 Applying $T_k$ to the three-phase current yields $i_{\mathrm{dq}_k} = T_k(t)  i_\mathrm{abc}$.
 
-**Key property:** if $i_\mathrm{abc}$ has a non-zero $k$-th phasor, then $\langle i_{\mathrm{dq}_k}\rangle_0 \neq 0$ — the **DC component** of $i_{\mathrm{dq}_k}$ reveals the $k$-th harmonic content of the abc currents.
+If $i_\mathrm{abc}$ has a non-zero $k$-th phasor, then $\langle i_{\mathrm{dq}_k}\rangle_0 \neq 0$ — the **DC component** of $i_{\mathrm{dq}_k}$ directly reveals the $k$-th harmonic content of the abc currents.
 
 This is the principle of **multiple synchronous reference frame** (MSRF) control: rotating to the $k$-th frame turns the $k$-th harmonic into a DC quantity. Classically, independent PI controllers are designed in each rotating frame and their outputs summed. In the harmonic domain framework, all frames are unified into a single model — and since $T_k$ demodulates the $k$-th harmonic to DC, **pure integrators suffice** (no resonant oscillator needed, $O = 0$).
 
@@ -156,7 +156,7 @@ figure; spy(C_TB); title('Sparsity of \mathcal{C} = \mathcal{T}(C)');
 ```
 
 > [!NOTE]
-> **Adding more harmonics is straightforward:** append rows $T_k$ to `Cout` for each new $k \in \mathbb{K}$, add the corresponding integrator gains in $L$ (§5), and re-solve the Sylvester equation. No oscillator matrix needed ($O = 0$) — no hardware modification, only software changes.
+> **To add more harmonics:** append rows $T_k$ to `Cout` for each new $k \in \mathbb{K}$, add the corresponding integrator gains in $L$ (§5), and re-solve the Sylvester equation. No oscillator matrix needed ($O = 0$) — only software changes.
 
 > [!TIP]
 > **Power-invariant vs amplitude-invariant:**
@@ -308,7 +308,7 @@ At this point, the control $d = d^e(t) - H_1  G(x)^\top P(t)  (x - x^e(t))$ prov
 
 ## 5. Integral actions & harmonic rejection
 
-The multi-frequency output matrix $C(t)$ from §2 is the key ingredient for integral action. Since each $T_k$ row demodulates the $k$-th harmonic of $i_\mathrm{abc}$ into a DC quantity, **pure integrators suffice** — no resonant oscillator needed ($O = 0$).
+The multi-frequency output matrix $C(t)$ from §2 is what makes the integral action work. Since each $T_k$ row demodulates the $k$-th harmonic of $i_\mathrm{abc}$ into a DC quantity, **pure integrators suffice** — no resonant oscillator needed ($O = 0$).
 
 The integrator dynamics are simply:
 
@@ -484,7 +484,7 @@ end
 ```
 
 > [!TIP]
-> **Key points (IECON structure with $O = 0$):**
+> **Remarks (IECON structure, $O = 0$):**
 > - The system is **bilinear** ($G(x) d$), not linear. The stabilizing control uses the Lyapunov-based structure $D = D^e - H_1 G ^H(X) P \overline{X}$, which exploits the bilinear structure for global stability.
 > - The **forwarding** approach adds integral actions without destroying global stability — unlike naive integrators on bilinear systems.
 > - The $T_k$ transforms in $C(t)$ demodulate each targeted harmonic into a **DC quantity** → **pure integrators** ($O = 0$) replace resonant oscillators.

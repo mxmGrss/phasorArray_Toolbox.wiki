@@ -189,5 +189,5 @@ A key contribution of the toolbox theoretical foundation is the exact inverse fo
 
 $$ x(t) = \sum_{k=-\infty}^{+\infty} X_k(t) e^{j k \omega t} + \frac{T}{2} \dot{X}_0(t) $$
 
-The toolbox handles these transformations transparently, ensuring numerical consistency.
+The toolbox handles these transformations transparently.
 

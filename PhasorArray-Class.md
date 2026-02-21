@@ -1,6 +1,6 @@
 # PhasorArray Class
 
-The `PhasorArray` class is the core of the toolbox, representing **periodic matrices** in the harmonic domain. It handles the complexity of Fourier series arithmetic and provides seamless integration with MATLAB's matrix operations and YALMIP.
+The `PhasorArray` class is the core of the toolbox. It represents **periodic matrices** in the harmonic domain, overloads standard MATLAB arithmetic to perform Fourier series operations, and integrates directly with YALMIP for LMI optimization.
 
 ---
 

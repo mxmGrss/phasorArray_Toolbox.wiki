@@ -1,6 +1,6 @@
 # Diagnostics & Visualization
 
-This page covers tools for **inspecting**, **analyzing**, and **visualizing** `PhasorArray` objects — from energy decomposition to harmonic stem plots.
+Tools for inspecting, analyzing, and visualizing `PhasorArray` objects — energy decomposition, property checks, time-domain plots, and harmonic stem plots.
 
 ---
 
@@ -43,7 +43,7 @@ fprintf('Total: %.4f, DC: %.4f, AC: %.4f\n', E_total, E_dc, E_ac);
 ### Use cases & Quantitative Diagnostics
 
 - **Harmonic truncation validation**: compare `ACenergy` before and after `reduce`/`trunc` to quantify the information loss. A typical threshold for negligible loss is less than 0.1% of the total energy.
-- **Spectral decay**: inspect `pageEnergy` to see how fast harmonics decay. This is critical for choosing an appropriate truncation order $h$ that captures the system dynamics without unnecessary computational overhead.
+- **Spectral decay**: inspect `pageEnergy` to see how fast harmonics decay. This directly informs the choice of truncation order $h$ — keep enough harmonics to capture the dynamics, but no more.
 
 ![Normalised Energy per Harmonic](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/spectral_decay.svg?raw=true)
 
@@ -174,7 +174,7 @@ stem3(A);
 
 ### `barsurf(A)` — 3D bar surface plot
 
-A surface plot of $|A_{ij,k}|$ where the axes are (row index or column index) × (harmonic order), and the height is the magnitude. This is often the **most compelling visualization** to see the "shape" of a periodic matrix and the distribution of energy across harmonics.
+A surface plot of $|A_{ij,k}|$ where the axes are (row index or column index) × (harmonic order), and the height is the magnitude. This is the clearest way to see the "shape" of a periodic matrix and how energy is distributed across harmonics.
 
 ```matlab
 % Bar surface plot of a random 3x3 PhasorArray

@@ -2,7 +2,7 @@
 
 The **PhasorArray Toolbox** is a MATLAB object-oriented library designed for the **Harmonic Modeling, Analysis, and Control of Periodic Systems**.
 
-It simplifies the manipulation of time-periodic matrices by transforming them into **Toeplitz matrices** in the frequency domain (Harmonic State-Space). This allows you to apply powerful **Linear Time-Invariant (LTI)** techniques—like Eigenvalue analysis, $H_{\infty}$ control, and LMI optimization—to complex periodic systems such as:
+It simplifies the manipulation of time-periodic matrices by transforming them into **Toeplitz matrices** in the frequency domain (Harmonic State-Space). This lets you apply standard **Linear Time-Invariant (LTI)** techniques — eigenvalue analysis, $H_{\infty}$ control, LMI optimization — to periodic systems such as:
 
 *   **Power Converters** (DC/DC, AC/DC, Grid-Tied Inverters)
 *   **Rotating Machinery** (PMSM, Induction Motors)
@@ -12,11 +12,11 @@ It simplifies the manipulation of time-periodic matrices by transforming them in
 
 ## Key Features
 
-*   **`PhasorArray` Class**: An intuitive object that handles Fourier series arithmetic ($+, -, *, inv$) automatically.
+*   **`PhasorArray` Class**: Stores Fourier coefficients and overloads arithmetic ($+, -, *, inv$) to operate on them directly.
 *   **`PhasorSS` Class**: A State-Space encapsulation for periodic models $\dot{x} = A(t)x + B(t)u$.
 *   **Stability Analysis**: Compute **Floquet exponents** with `HmqNEig`.
 *   **Controller Synthesis**: Solve **Harmonic Riccati** and **Lyapunov** equations for optimal control.
-*   **Robust Control**: Seamless integration with **YALMIP** for Toeplitz-Block LMI design.
+*   **Robust Control**: Direct integration with **YALMIP** for Toeplitz-Block LMI design.
 
 ## Where to Start?
 
@@ -24,7 +24,7 @@ It simplifies the manipulation of time-periodic matrices by transforming them in
 2.  **[Getting Started](Getting-Started)**: A "Hello World" tutorial to create your first periodic model.
 3.  **[Guides](Arithmetic-Operations)**: Detailed tutorials on [Arithmetic & Operations](Arithmetic-Operations), [Simulation](Simulation-Guide), and [Visualization](Diagnostics-Visualization).
 4.  **[Theory](Theory)**: Understand the math behind harmonic transfers and truncation.
-5.  **[API Reference](PhasorArray-Class)**: Dive into the classes and functions.
+5.  **[API Reference](PhasorArray-Class)**: Full class and function documentation.
 
 ## Citing the Toolbox
 

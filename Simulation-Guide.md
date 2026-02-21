@@ -59,7 +59,7 @@ These methods rely on a custom solver engine, **`hmq_sim`**, tailored for period
 
 If your matrices are real-valued, ensure the **`isreal`** property is set to `true`. This triggers a high-performance **real-valued kernel** internally.
 - **Mechanism**: The solver switches from complex exponential evaluation to a **Sine/Cosine evaluation** kernel (`SinCosForm`).
-- **Performance**: Avoiding complex arithmetic can speed up the simulation by **5x to 10x** for large systems, as it drastically reduces the number of operations per integration step.
+- **Performance**: Avoiding complex arithmetic can speed up the simulation by **5x to 10x** for large systems, since it halves the number of floating-point operations per step.
 - **Example**:
     ```matlab
     A = PhasorArray(..., 'isreal', true); % Critical for performance!
@@ -150,4 +150,4 @@ These methods mirror the standard MATLAB Control System Toolbox syntax, **with o
 When `sys.isReal` is true, `PhasorSS` uses a special conversion strategy:
 1.  It pre-calculates the **Sine/Cosine coefficients** of your matrices (`A.SinCosForm()`).
 2.  It generates a callback function for MATLAB that uses `sin(kw p)` and `cos(kw p)` (where $p$ is time or parameter).
-3.  This dramatically reduces the computational overhead for the MATLAB solver.
+3.  This cuts the computational overhead for the MATLAB solver significantly (no complex arithmetic).

@@ -15,9 +15,9 @@ The **`hmq_sim`** engine is the custom backbone for direct differential equation
 *   **Optimization**: If **`isreal`** is true, it uses a Sine/Cosine evaluation kernel to avoid complex arithmetic, resulting in significant speedups (5x-10x).
 
 ### System-Level Solvers (MATLAB Native)
-`PhasorSS` objects leverage the **MATLAB Control System Toolbox** backends (`ltvss` and `lpvss`).
+`PhasorSS` objects use the **MATLAB Control System Toolbox** backends (`ltvss` and `lpvss`).
 *   **Mechanism**: The Fourier representation is converted into optimized Sin/Cos callback functions.
-*   **Advantage**: Ensures high compatibility with standard control tools and leverages MATLAB's robust internal time-varying solvers.
+*   **Advantage**: Compatible with standard control tools; uses MATLAB's built-in time-varying solvers.
 
 ---
 

@@ -1,6 +1,6 @@
 # Building & Assembling PhasorArrays
 
-This page is a comprehensive guide to **constructing**, **concatenating**, **indexing**, and **assembling** `PhasorArray` objects. It covers every available method, from raw 3D arrays to application-specific conveniences like three-phase signal generation.
+This page covers all the ways to **construct**, **concatenate**, **index**, and **assemble** `PhasorArray` objects — from raw 3D arrays to three-phase signal generation.
 
 ---
 
@@ -225,7 +225,7 @@ s2 = PhasorArray.sin(pi/6, 3);   % sin(3ωt + π/6), h=3
 > Internally, `PhasorArray.cos()` creates `PhasorArray.scalar([1/2, 0, ..., 0, 1/2])` then applies `PhaseShift`.  
 > Similarly, `PhasorArray.sin()` creates `PhasorArray.scalar([-1/(2i), 0, ..., 0, 1/(2i)])` then applies `PhaseShift`.
 
-### 5.2 `PhaseShift` — the key broadcasting method
+### 5.2 `PhaseShift` — broadcasting via phase shift
 
 `PhaseShift` applies a phase shift $A(t) \mapsto A(t + \phi/\omega)$ by multiplying each phasor $A_k$ by $e^{jk\phi}$.
 
@@ -397,7 +397,7 @@ pA{:, :, :}         % → the full PhasorArray (equivalent to pA)
 pA{1, 1, 100}       % → 0 (harmonic 100 is absent when h < 100)
 
 > [!TIP]
-> **Dynamic Resurrection:** Requesting `pA{i, j, k}` for a $k > h$ always returns 0 safely. However, *assigning* to `pA{i, j, k}` for $k > h$ (e.g., `pA{1, 1, 10} = val`) will **dynamically increase** the harmonic order of the entire `PhasorArray` to accommodate the new frequency, zero-padding all other elements. This behaviors mirrors MATLAB's dynamic array resizing and is very powerful for iterative building.
+> **Dynamic Resurrection:** Requesting `pA{i, j, k}` for a $k > h$ always returns 0 safely. However, *assigning* to `pA{i, j, k}` for $k > h$ (e.g., `pA{1, 1, 10} = val`) will **dynamically increase** the harmonic order of the entire `PhasorArray` to accommodate the new frequency, zero-padding all other elements. This behaviors mirrors MATLAB's dynamic array resizing and is useful for iterative building.
 ```
 
 ### 9.3 Brace assignment `{} =`
