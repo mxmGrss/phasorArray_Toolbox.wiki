@@ -80,11 +80,11 @@ For harmonic analysis and targeted harmonic rejection, the classical dq transfor
 
 $$T_k(t) = \frac{2}{3}\begin{bmatrix} \cos(k\theta) & \cos\bigl(k(\theta-\tfrac{2\pi}{3})\bigr) & \cos\bigl(k(\theta+\tfrac{2\pi}{3})\bigr) \\\\ \sin(k\theta) & \sin\bigl(k(\theta-\tfrac{2\pi}{3})\bigr) & \sin\bigl(k(\theta+\tfrac{2\pi}{3})\bigr) \end{bmatrix}$$
 
-where $\theta = \omega t$ is the electrical angle.
+where $`\theta = \omega t`$ is the electrical angle.
 
-Applying $T_k$ to the three-phase current yields $i_{\mathrm{dq}_k} = T_k(t)  i_\mathrm{abc}$.
+Applying $`T_k`$ to the three-phase current yields $`i_{\mathrm{dq}_k} = T_k(t)  i_\mathrm{abc}`$.
 
-If $i_\mathrm{abc}$ has a non-zero $k$-th phasor, then $\langle i_{\mathrm{dq}_k}\rangle_0 \neq 0$ — the **DC component** of $i_{\mathrm{dq}_k}$ directly reveals the $k$-th harmonic content of the abc currents.
+If $`i_\mathrm{abc}`$ has a non-zero $k$-th phasor, then $`\langle i_{\mathrm{dq}_k}\rangle_0 \neq 0`$ — the **DC component** of $`i_{\mathrm{dq}_k}`$ directly reveals the $k$-th harmonic content of the abc currents.
 
 This is the principle of **multiple synchronous reference frame** (MSRF) control: rotating to the $k$-th frame turns the $k$-th harmonic into a DC quantity. Classically, independent PI controllers are designed in each rotating frame and their outputs summed. In the harmonic domain framework, all frames are unified into a single model — and since $T_k$ demodulates the $k$-th harmonic to DC, **pure integrators suffice** (no resonant oscillator needed, $O = 0$).
 
@@ -175,11 +175,11 @@ $$\dot X = (\mathcal{A} - \mathcal{N}) X + \mathcal{G}(X) D + \mathcal{B} V$$
 
 where $\mathcal{N} = I_n \otimes \mathrm{diag}(j k \omega)$ is the frequency-shift operator.
 
-The **nominal setpoint** is determined from the steady-state dq equations with $v_\mathrm{dc} = v_\mathrm{dc,ref}$ and $i_q = 0$ (unity power factor):
+The **nominal setpoint** is determined from the steady-state dq equations with $`v_\mathrm{dc} = v_\mathrm{dc,ref}`$ and $`i_q = 0`$ (unity power factor):
 
 $$V_{\mathrm{dc},0} = v_\mathrm{dc,ref}, \quad I_{a,1} = \tfrac{1}{\sqrt{6}}(i_d - j  i_q), \quad D_{a,0} = 0.5, \quad D_{a,1} = \tfrac{1}{\sqrt{6}}(d_d - j  d_q)$$
 
-The three phases are related by the phase-shift operator: $X_b = \mathcal{S}_{-2\pi/3} X_a$, $X_c = \mathcal{S}_{+2\pi/3} X_a$.
+The three phases are related by the phase-shift operator: $`X_b = \mathcal{S}_{-2\pi/3} X_a`$, $`X_c = \mathcal{S}_{+2\pi/3} X_a`$.
 
 ```matlab
 %% 3a. Compute dq equilibrium from steady-state equations
@@ -308,7 +308,7 @@ At this point, the control $d = d^e(t) - H_1  G(x)^\top P(t)  (x - x^e(t))$ prov
 
 ## 5. Integral actions & harmonic rejection
 
-The multi-frequency output matrix $C(t)$ from §2 is what makes the integral action work. Since each $T_k$ row demodulates the $k$-th harmonic of $i_\mathrm{abc}$ into a DC quantity, **pure integrators suffice** — no resonant oscillator needed ($O = 0$).
+The multi-frequency output matrix $C(t)$ from §2 is what makes the integral action work. Since each $T_k$ row demodulates the $k$-th harmonic of $`i_\mathrm{abc}`$ into a DC quantity, **pure integrators suffice** — no resonant oscillator needed ($O = 0$).
 
 The integrator dynamics are simply:
 
@@ -491,7 +491,7 @@ end
 > - This is equivalent to MSRF (multiple synchronous reference frame) PI controllers, but unified in a single harmonic domain model with guaranteed stability.
 > - The Sylvester equation $-\mathcal{N}M - M(\mathcal{A}_{cl} - \mathcal{N}) + \mathcal{L}\mathcal{C} = 0$ has no $O$ term — only the natural frequency-shift operator $\mathcal{N}$.
 > - Adding a new harmonic target: append $T_k$ row to `Cout` (§2), add gain $\ell_k$ to `L`, increase `nz`, re-solve Sylvester. The forwarding framework automatically ensures stability.
-> - Control saturation is handled by projecting $d_\mathrm{abc}$ onto $[0,1]^3$ ∩ {$d_1 + d_2 + d_3 = 1.5$}. The constraint $\sum d_i = 1.5$ is automatically satisfied because $\sum G(x)^\top = 0$.
+> - Control saturation is handled by projecting $`d_\mathrm{abc}`$ onto $`[0,1]^3`$ ∩ {$`d_1 + d_2 + d_3 = 1.5`$}. The constraint $`\sum d_i = 1.5`$ is automatically satisfied because $`\sum G(x)^\top = 0`$.
 > - Matrices $P(t)$ and $M(t)$ decay rapidly in harmonic content; truncating at $h_\mathrm{max} = 5$ is typically sufficient for implementation.
 
 ---
