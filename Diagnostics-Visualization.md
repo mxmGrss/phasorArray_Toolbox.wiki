@@ -147,18 +147,79 @@ Ar = PhasorArray.random(3, 3, 5, "time_structure", "cmplx");
 plot3D(Ar, 2*pi);
 ```
 
+### `mplot(A1, A2, ...)` — multi-array overlay
+
+`mplot` is the multi-array companion to `plot`. It overlays several `PhasorArray` objects on the same axes and supports an **inline linestyle syntax** for compact per-object formatting.
+
+**Normal syntax** (all `PhasorArray`, cycles through default styles):
+```matlab
+mplot(A1, A2, A3)                         % all solid '-', colour auto-cycles
+mplot(A1, A2, 'T', 2*pi, 'linestyle', {'--',':'})
+```
+
+**Inline syntax** (even count — alternating PhasorArray / linestyle string):
+```matlab
+mplot(A1, '--', A2, ':')                  % explicit per-object linestyles
+mplot(A1, '-.b')                          % single object, compact override
+```
+
+> [!NOTE]
+> Specifying both inline styles **and** the `'linestyle'` name-value argument raises a warning; inline takes precedence.
+
+All name-value arguments of `plot` are forwarded:
+
+| Argument | Default | Description |
+|:---|:---|:---|
+| `T` | `1` | Period |
+| `t` | `[]` | Time grid (auto if empty) |
+| `linestyle` | `{'-'}` | Cell array of linestyles, cycled |
+| `explosed` | `true` | One subplot per element |
+| `hold` | `false` | Hold current axes |
+| `DispReal` / `DispImag` | auto | Selectively show real/imag parts |
+| `title`, `grid`, `GlobalYLim`, `linkaxes`, … | — | Forwarded to `plot` |
+
+```matlab
+A1 = PhasorArray.random(2, 2, 5);
+A2 = 0.5 * A1;
+
+% Overlay with inline styles
+mplot(A1, '-', A2, '--', 'T', 2*pi);
+
+% Single object, compact
+mplot(A1, '-.b', 'T', 2*pi);
+```
+
 ---
 
 ## 4. Harmonic-Domain Visualization
 
 ### `stem(A)` — 2D harmonic stem plot
 
-Displays the magnitude of each harmonic coefficient $|A_k|$ as a stem plot.
+Displays the magnitude of each harmonic coefficient $|A_k|$ as a stem plot. Accepts multiple `PhasorArray` objects and an **inline marker syntax** identical to `mplot`.
 
+**Normal syntax**:
 ```matlab
 A = PhasorArray.random(2, 2, 5);
-stem(A);   % one stem per harmonic, for each matrix element
+stem(A);              % default markers cycle automatically
+stem(A1, A2, A3);     % three spectra, three distinct markers
 ```
+
+**Inline marker syntax** (even count — alternating PhasorArray / marker string):
+```matlab
+stem(A1, 'o', A2, '*', A3, 'square');   % explicit per-object markers
+stem(A1, 'diamond');                    % single object, compact
+```
+
+> [!NOTE]
+> Specifying both inline markers **and** the `'marker'` name-value argument raises a warning; inline takes precedence.
+
+| Argument | Default | Description |
+|:---|:---|:---|
+| `scale` | `'log'` | `'log'` or `'linear'` |
+| `display` | `'abs'` | `'abs'`, `'real'`, `'imag'`, `'both'` |
+| `marker` | auto | Cell array of marker strings |
+| `side` | `'oneSided'` | `'oneSided'` or `'both'` |
+| `explosed` | `true` | One subplot per element |
 
 ![Harmonic Stem Plot](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/harmonic_spectrum_stem_Ar.svg?raw=true)
 
