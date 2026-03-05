@@ -194,18 +194,19 @@ d = diag(A);         % 3×1 vector PhasorArray
 
 ---
 
-## 7c. Least-Squares Division: `lqinv`
+## 7c. Least-Squares Division: `mrHmcInv` and `mlHmcInv`
 
 Solves the **linear-quadratic inverse** problem:
-$$\hat{X} = \arg\min_{X} \|A - X B\|^2$$
+$$\hat{X} = \arg\min_{X} \|A(t) - X(t) B(t)\|^2$$
 
-where the norm is the phasor energy norm. Useful when `B` is non-invertible or when you want a least-squares fit.
+where the norm is the phasor energy norm or the $L^2$-norm (identical through Parceval Identity). Useful when `B` is non-invertible or when you want a least-squares fit.
 
 ```matlab
 A = PhasorArray.random(3, 2, 5);
 B = PhasorArray.random(4, 2, 3);
-X = lqinv(A, B);                      % 3×4 PhasorArray
-X = lqinv(A, B, 'mOut', 10);          % specify output harmonic order
+X = mrHmcInv(A, B);                      % 3×4 PhasorArray
+X = mrHmcInv(A, B, 'h', 10);          % specify output harmonic order
+X = mrHmcInv(A, B, 'h', 10,'autoUpdateh',true);          % specify output intial harmonic order and iterate until the residual energy is under a given threshold
 ```
 
 ---
