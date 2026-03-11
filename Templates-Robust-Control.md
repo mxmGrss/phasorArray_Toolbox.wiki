@@ -10,7 +10,7 @@ Templates for robust stability analysis and gain-scheduled synthesis of periodic
 
 > [!NOTE]
 > These templates target **frequency-affine** (Linear Time-Periodic with varying period) systems of the form:
-> $$\dot X = \bigl(A_0(\theta) + \omega  A_1(\theta) - \omega  N\bigr) X + B(\theta)  U$$
+> $$\dot x = \bigl(A_0(\theta) + \omega  A_1(\theta) \bigr) x + B(\theta)  u$$
 > where $\omega \in [\omega_{\min}, \omega_{\max}]$ is an uncertain or time-varying angular frequency. The polytope vertices are $\omega_{\min}$ and $\omega_{\max}$.
 
 ---
