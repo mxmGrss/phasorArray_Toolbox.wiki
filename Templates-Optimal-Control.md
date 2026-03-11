@@ -33,8 +33,7 @@ where the lifted time-derivative satisfies $\mathcal{T}(\dot S) = \dot{\mathcal{
 ### Template
 
 ```matlab
- HERE. Edit the wiki or regenerate.
-
+ 
 %% ── Periodic LQR via Schur-Complement LMI ──────────────────────────────
 % dx/dt = A(t)x + B(t)u    with A(t), B(t) periodic of period T
 
@@ -100,8 +99,7 @@ by fixed-point iteration on the periodic Lyapunov equation, converging to the st
 ### Template
 
 ```matlab
- HERE. Edit the wiki or regenerate.
-
+ 
 %% ── Periodic LQR via Iterative Riccati ──────────────────────────────────
 % dx/dt = A(t)x + B(t)u    with period T
 
@@ -154,8 +152,7 @@ where $\mathcal{Q} = \mathcal{P}^{-1}$ and $\mathcal{Y} = \mathcal{K}\mathcal{Q}
 ### Template
 
 ```matlab
- HERE. Edit the wiki or regenerate.
-
+ 
 %% ── H2 Synthesis (state-feedback form) ──────────────────────────────────
 % dx/dt = A(t)x + B_w(t)w + B_u(t)u
 % z     = C_z(t)x + D_z(t)u            (performance output)
@@ -230,8 +227,7 @@ via its equivalent Schur complement. Here $\mathcal{N}_c$ is a cross-coupling te
 ### Template
 
 ```matlab
- HERE. Edit the wiki or regenerate.
-
+ 
 %% ── Riccati LMI (Schur Complement) ─────────────────────────────────────
 nx = 2;  nu = 2;  ha = 3;
 hP = 10;  h = 10;
