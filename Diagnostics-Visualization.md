@@ -147,6 +147,18 @@ Ar = PhasorArray.random(3, 3, 5, "time_structure", "cmplx");
 plot3D(Ar, 2*pi);
 ```
 
+### `plotConvergence(residual)` — solver diagnostics
+
+Displays the convergence history of the adaptive harmonic solver. It provides three panels:
+1. **Residual Evolution**: $\log_{10}$ of the relative residual vs harmonic order $h$.
+2. **Algebraic Slope**: Local slope $s_{alg}$ (should be constant if logic is algebraic).
+3. **Exponential Slope**: Local decay rate $s_{exp}$ (linear on log scale).
+
+```matlab
+[X, r] = A \ B;
+plotConvergence(r); % or call it via mldivide option: A.mlHmcDivide(B, 'plotConvergence', true)
+```
+
 ### `mplot(A1, A2, ...)` — multi-array overlay
 
 `mplot` is the multi-array companion to `plot`. It overlays several `PhasorArray` objects on the same axes and supports an **inline linestyle syntax** for compact per-object formatting.

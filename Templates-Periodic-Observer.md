@@ -29,13 +29,15 @@ $$\text{s.t.}\quad\begin{bmatrix}
 \mathcal{Z} & 0 & -\mathcal{W}^{-1}
 \end{bmatrix}\!\!\leq 0$$
 
-where $\mathcal{W}$ is the lifted process noise covariance, $\mathcal{V}$ the measurement noise covariance, and $\dot{\mathcal{Q}} = \mathcal{N}\mathcal{Q} - \mathcal{Q}\mathcal{N}$.
+where $\mathcal{W}$ is the lifted process noise covariance, $\mathcal{V}$ the measurement noise covariance, and the lifted time-derivative satisfies $\mathcal{T}(\dot Q) = \dot{\mathcal{Q}} + \mathcal{N}\mathcal{Q} - \mathcal{Q}\mathcal{N}$; for periodic $Q$, $\dot{\mathcal{Q}}=0$ so $\mathcal{T}(\dot Q)=\mathcal{N}\mathcal{Q}-\mathcal{Q}\mathcal{N}$.
 
 The observer gain is recovered as $L = \mathcal{Q}^{-1} \mathcal{Z}^H$.
 
 ### Template
 
 ```matlab
+ HERE. Edit the wiki or regenerate.
+
 %% ── Periodic Kalman Filter (Schur LMI — dual of LQR) ───────────────────
 %  ẋ = A(t)x + B(t)u + w       (process noise w, covariance W)
 %  y = C(t)x + v               (measurement noise v, covariance V)
@@ -45,8 +47,8 @@ nx = 3;  ny = 2;  ha = 3;
 T = 0.1;
 
 rng(42);
-A = mreal(rand_phasor(nx, nx, ha, 'output', 'PhasorArray'));
-C = mreal(rand_phasor(ny, nx, ha, 'output', 'PhasorArray'));
+A = PhasorArray(-2*eye(nx)) + PhasorArray.random(nx, nx, ha)*0.5; % strictly stable open-loop for illustration
+C = (PhasorArray.random(ny, nx, ha));
 
 % Noise covariances (periodic or constant)
 W = PhasorArray(0.1 * eye(nx));    % process noise
@@ -56,37 +58,44 @@ V = PhasorArray(eye(ny));          % measurement noise
 hP  = 10;
 h   = 10;
 
+% Q is the state covariance matrix (symmetric, nx x nx)
 Q_var = PhasorArray.ndsdpvar(nx, nx, hP, 'PhasorType', 'symmetric', 'real', true);
-Z     = PhasorArray.ndsdpvar(ny, nx, hP, 'PhasorType', 'full', 'real', true);
-% Z = L' Q  — note: Z is ny × nx
+% Z = Q L — note: Z is nx × ny because L is nx × ny
+Z     = PhasorArray.ndsdpvar(nx, ny, hP, 'PhasorType', 'full', 'real', true);
 
 QT = Q_var.T_tb(h);
 N  = N_tb(A, h, T);
 
 %% 2. Dual Schur-complement LMI
-%  Dual of the control problem: A → A', B → C', Ql → W, Rl → V
-LMI_top = (A.' * Q_var + Q_var * A - C.' * Z.' - Z * C);
+%  Dual of the control problem: A Q + Q A' - Z C - C' Z' - dQ/dt + W
+LMI_top = (A * Q_var + Q_var * A' - Z * C - C' * Z');
+LMI_top_tb = LMI_top.T_tb(h) - (N*QT - QT*N);   % -dQ/dt lifting rules
+LMI_top_tb = 0.5 * (LMI_top_tb + LMI_top_tb'); % Enforce numerical symmetry
 
-F = [QT >= eye(size(QT))];
+ZT = Z.T_tb(h);
+
+F = [QT >= 0];
 F = [F, [...
-    LMI_top.T_tb(h) + N'*QT - QT*N,  Q_var.T_tb(h),  Z.T_tb(h)';
-    Q_var.T_tb(h),                     -T_tb(W^-1, h), zeros((2*h+1)*nx, (2*h+1)*ny);
-    Z.T_tb(h),                          zeros((2*h+1)*ny, (2*h+1)*nx), -T_tb(V^-1, h)] <= 0];
+    LMI_top_tb,  Q_var.T_tb(h),  ZT;
+    Q_var.T_tb(h), -T_tb(W^-1, h), zeros((2*h+1)*nx, (2*h+1)*ny);
+    ZT',            zeros((2*h+1)*ny, (2*h+1)*nx), -T_tb(V^-1, h)] <= -1e-6*eye(size(LMI_top_tb,1) + size(QT,1) + size(ZT,2))];
 
 %% 3. Solve
-obj = -trace(Q_var).phas(0);
+obj = -trace(Q_var{:,:,0});
 sol = optimize(F, obj, sdpsettings('solver', 'mosek', 'verbose', 1));
 
-%% 4. Extract observer gain L(t) = Q⁻¹ Z'
+%% 4. Extract observer gain L(t) = Q⁻¹ Z
 if sol.problem == 0
-    Q_opt = sdpval(Q_var);
-    Z_opt = sdpval(Z);
-    L = inv(Q_opt) * Z_opt.';
+    Q_opt = PhasorArray(value(Q_var.value));
+    Z_opt = PhasorArray(value(Z.value));
+    
+    L = Q_opt \ Z_opt;
     L = L.reduce('reduceMethod', 'relative', 'reduceThreshold', 1e-4);
 
     % Check observer poles
     figure; plot(HmqNEig(A - L*C, h, T), 'o'); title('Observer eigenvalues');
     figure; stem(L); sgtitle('Observer gain L(\theta)');
+    figure; lsim(A - L*C, 2, [], T); title('Observer error dynamics');
 else
     warning('Observer LMI infeasible: %s', sol.info);
 end
@@ -112,6 +121,8 @@ The duality mapping is:
 ### Template
 
 ```matlab
+ HERE. Edit the wiki or regenerate.
+
 %% ── Periodic Observer via Iterative Riccati ─────────────────────────────
 %  ẋ = A(t)x + w,    y = C(t)x + v
 
@@ -120,8 +131,8 @@ nx = 3;  ny = 2;  ha = 3;
 T = 0.1;
 
 rng(42);
-A = mreal(rand_phasor(nx, nx, ha, 'output', 'PhasorArray'));
-C = mreal(rand_phasor(ny, nx, ha, 'output', 'PhasorArray'));
+A = PhasorArray(-2*eye(nx)) + PhasorArray.random(nx, nx, ha)*0.5; % strictly stable open-loop for illustration
+C = (PhasorArray.random(ny, nx, ha));
 
 W = PhasorArray(0.1 * eye(nx));    % process noise covariance
 V = PhasorArray(eye(ny));          % measurement noise covariance
@@ -131,10 +142,10 @@ V = PhasorArray(eye(ny));          % measurement noise covariance
 %  B_dual = C'   (transpose of C)
 %  Q_dual = W    (process noise = "state weight" in dual)
 %  R_dual = V    (measurement noise = "control weight" in dual)
-L0 = PhasorArray(zeros(nx, ny));   % initial observer gain
+L0 = PhasorArray(zeros(ny, nx));   % initial dual gain (ny × nx)
 
 [L_dual, Sigma, htrunc] = RicHarmonicKlein(A.', C.', W, V, L0, T, ...
-    'max_iter', 100, 'residualThreshold', 1e-8, 'autoUpdateh', true);
+    'max_iter', 100, 'residualThreshold', 1e-3, 'autoUpdateh', true);
 
 %% 2. Observer gain: L = Σ C' V⁻¹
 %  Note: RicHarmonicKlein returns K = R⁻¹B'S in the control sense
@@ -172,52 +183,72 @@ $$\text{s.t.}\quad \mathcal{P} > 0,\quad
 ### Template
 
 ```matlab
-%% ── H₂ Observer ─────────────────────────────────────────────────────────
-%  ẋ = A(t)x + w,    y = C(t)x + v,    e = x - x̂
+ HERE. Edit the wiki or regenerate.
+
+%% ── H₂ Observer (Periodic Kalman Filter) ────────────────────────────────
+%  dx/dt = A(t)x + w,    y = C(t)x + v,    e = x - x̂
+%  w ~ N(0, W(t)),       v ~ N(0, V(t))
 
 %% 0. Problem data
 nx = 3;  ny = 2;  ha = 3;
 T = 0.5;
-hP = 10;  h = 10;
 
 rng(42);
-A = PhasorArray.random(nx, nx, ha);
+A = PhasorArray(-5*eye(nx)) + PhasorArray.random(nx, nx, ha)*0.1; % strictly stable open-loop for illustration
 C = PhasorArray.random(ny, nx, ha);
 
-W = PhasorArray(0.1 * eye(nx));    % process noise
-V = PhasorArray(eye(ny));          % measurement noise
+% Process and measurement noise covariances
+W = PhasorArray(0.1 * eye(nx));    
+V = PhasorArray(eye(ny));          
 
-%% 1. Decision variables (dual of H₂ control)
-P   = PhasorArray.ndsdpvar(nx, nx, hP);
-gam = PhasorArray.ndsdpvar(1, 1, 0) * eye(ny);
+hP = 6;  h = 6;
 
-PT  = P.T_tb(h);
-N   = N_tb(nx, h, T);
+%% 1. Decision variables 
+% Find P(t) minimizing trace(P) subject to Riccati inequality
+P  = PhasorArray.ndsdpvar(nx, nx, hP, 'PhasorType', 'symmetric', 'real', true);
 
-%% 2. Dual H₂ LMI (products computed in PhasorArray domain before lifting)
-AP   = (A * P + P * A').T_tb(h);     % T_tb(A P + P A^H)
-Pdot = N * PT - PT * N;              % lifted d/dt P(t)
-PC   = (P * C').T_tb(h);             % T_tb(P C^H)
+PT = P.T_tb(h);
+N  = N_tb(nx, h, T);
+
+%% 2. Periodic Riccati LMI for observer
+% A P + P A' - P C' V^-1 C P - dP/dt + W < 0
+% Schur complement:
+% [ A P + P A' - dP/dt + W,  P C' ]
+% [          C P          ,   V   ] >= 0
+
+AP   = T_tb((A * P + P * A'),h);     
+Pdot = N * PT - PT * N;              % lifted d/dt P(t) properly with N*P - P*N
+PC   = T_tb((P * C'),h);             
 WT   = W.T_tb(h);
+VT   = V.T_tb(h);
 
-F11 = -(AP + Pdot + WT);
+F11 = AP - Pdot + WT;
 F12 = PC;
 
-F = [PT >= 0, ...
-     [F11,  F12; F12', -gam.T_tb(h)] <= 0];
+LMI_tb = [F11,  F12; 
+          F12', VT];
+LMI_tb = 0.5 * (LMI_tb + LMI_tb'); % Enforce exact symmetry numerically
+
+F = [ PT >= 0 ];
+F = [ F, LMI_tb >= 1e-6*eye(size(LMI_tb)) ];
 
 %% 4. Solve
-obj = trace(gam{:,:,0});
+% Minimize the mean variance Trace(P_0)
+obj = trace(P{:,:,0});
 sol = optimize(F, obj, sdpsettings('solver', 'mosek', 'verbose', 1));
 
-%% 5. Extract observer gain: L = PC'γ⁻¹
+%% 5. Extract observer gain: L = P C' V⁻¹
 if sol.problem == 0
     PP = PhasorArray(value(P.value));
-    L  = PP * C.' / value(value(gam(1)));
+    
+    % Gain calculation (V should be invertible)
+    L  = (PP * C.') / V;
+    L = L.reduce('reduceMethod', 'relative', 'reduceThreshold', 1e-4);
 
-    fprintf('Optimal H2 norm (w→e): %.6f\n', value(value(gam(1))));
+    fprintf('Observer variance (Trace P): %.6f\n', value(obj));
+    figure; stem(L); sgtitle('Observer gain L(\theta)');
     figure; plot(HmqNEig(A - L*C, h, T), 'o'); title('H₂-optimal observer eig');
-    figure; lsim(A - L*C, 4, [], T); title('Observer error dynamics');
+    figure; lsim(A - L*C, 4, [], T);           title('Observer error dynamics');
 else
     warning('H₂ observer LMI infeasible: %s', sol.info);
 end

@@ -95,19 +95,28 @@ Ainv = A^(-1);
 
 ## 5. Matrix Division: `/`, `\`
 
-### Right division `A / B`
-Equivalent to $A(t) \cdot B(t)^{-1}$:
+### Right division `A / B` (mrdivide)
+Solves $X(t) \cdot B(t) = A(t)$ directly in the harmonic domain using **adaptive harmonic scaling**.
+By default, it uses `mrHmcDivide` with `autoUpdateh = true`.
 
 ```matlab
-C = A / B;    % computes PhasorInv(B), then PhasorArrayTimes(A, Binv)
+C = A / B;    % Harmonic-domain solve with adaptive h
+C = mrdivide(A, B, 'thresholdResidual', 1e-9); % Pass options via the functional form
 ```
 
-### Left division `A \ B`
-Equivalent to $A(t)^{-1} \cdot B(t)$:
+### Left division `A \ B` (mldivide)
+Solves $A(t) \cdot X(t) = B(t)$ directly in the harmonic domain using **adaptive harmonic scaling**.
+By default, it uses `mlHmcDivide` with `autoUpdateh = true`.
 
 ```matlab
-C = A \ B;    % computes PhasorInv(A), then PhasorArrayTimes(Ainv, B)
+C = A \ B;    % Harmonic-domain solve with adaptive h
 ```
+
+> [!IMPORTANT]
+> **Operator Update:** These operators now default to a **harmonic domain solve** instead of a pointwise time-domain inversion. This is more accurate and robust for periodic systems.
+
+> [!NOTE]
+> **Time-Domain Fallback:** To force the old pointwise behavior, use **`A * inv(B)`** or **`inv(A) * B`**. The `inv` function remains pointwise to allow for this specific use case.
 
 ### Element-wise division `./`, `.\`
 Inverts each scalar element individually, then multiplies element-wise.
@@ -194,20 +203,25 @@ d = diag(A);         % 3×1 vector PhasorArray
 
 ---
 
-## 7c. Least-Squares Division: `mrHmcInv` and `mlHmcInv`
+## 7c. Harmonic Division Solvers: `mlHmcDivide` and `mrHmcDivide`
 
-Solves the **linear-quadratic inverse** problem:
-$$\hat{X} = \arg\min_{X} \|A(t) - X(t) B(t)\|^2$$
+The core engines behind the `\` and `/` operators. They solve the system:
+- `mlHmcDivide(A, B)`: $A(t)X(t) = B(t)$
+- `mrHmcDivide(B, A)`: $X(t)A(t) = B(t)$
 
-where the norm is the phasor energy norm or the $L^2$-norm (identical through Parceval Identity). Useful when `B` is non-invertible or when you want a least-squares fit.
+These solvers feature **Adaptive Harmonic Updates**:
+1. Start with initial $h = \max(h_A, h_B)$.
+2. Detect convergence regime (**Exponential** or **Algebraic**).
+3. Jump forward in $h$ using log-linear extrapolation.
+4. Stop when `thresholdResidual` (default $5 \cdot 10^{-4}$) is met.
 
 ```matlab
-A = PhasorArray.random(3, 2, 5);
-B = PhasorArray.random(4, 2, 3);
-X = mrHmcInv(A, B);                      % 3×4 PhasorArray
-X = mrHmcInv(A, B, 'h', 10);          % specify output harmonic order
-X = mrHmcInv(A, B, 'h', 10,'autoUpdateh',true);          % specify output intial harmonic order and iterate until the residual energy is under a given threshold
+% Advanced usage with diagnostics
+[X, r] = A.mlHmcDivide(B, 'autoUpdateh', true, 'plotConvergence', true);
 ```
+
+> [!TIP]
+> Use the operators `\` or `/` for 99% of use cases. Direct calls to `mlHmcDivide` are mainly for retrieving the `residual` structure or forcing specific solver parameters.
 
 ---
 

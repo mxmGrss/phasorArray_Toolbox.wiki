@@ -55,9 +55,7 @@ E_abc = Ea.PhaseShift([0; -2*pi/3; 2*pi/3]);   % 3×1 PhasorArray
 
 plot(E_abc);   title('Three-phase grid voltage e_{abc}(t)');
 stem(E_abc);   title('Grid voltage — harmonic spectrum');
-```
 
-```matlab
 %% 1c. System matrices (bilinear form)
 C33 = eye(3) - ones(3)/3;     % Laplacian matrix
 
@@ -71,6 +69,8 @@ B = PhasorArray(blkdiag(-eye(3)/param.Lg, -1/param.C));
 %   A(d) = [0, -(C33*d)/Lg ; d'/C, 0]
 %   This will be built symbolically when needed for control design
 ```
+
+
 
 ---
 
@@ -147,6 +147,38 @@ $$Y = \mathcal{C}  X, \qquad \mathcal{C} = \mathcal{T}(C)$$
 Since each $T_k$ is periodic, $\mathcal{C}$ is a **constant** Toeplitz-block matrix. Harmonic modeling thus unifies all the rotating frames into a **single time-invariant output equation**, enabling the design of one controller that simultaneously addresses multiple harmonic objectives — instead of separate PI controllers summed at the output.
 
 ```matlab
+%% 2a. Multi-frequency dq transforms
+%   T_k = PhasorArray.Park(0, k, false)  → 2×3 periodic matrix at order k
+%   (amplitude-invariant, 2/3 scaling, zero-sequence removed)
+
+T1 = PhasorArray.Park(0, 1, false);   % fundamental dq transform (2×3)
+T2 = PhasorArray.Park(0, 2, false);   % 2nd harmonic rotating frame
+T3 = PhasorArray.Park(0, 3, false);   % 3rd harmonic rotating frame
+T4 = PhasorArray.Park(0, 4, false);   % 4th harmonic rotating frame
+T5 = PhasorArray.Park(0, 5, false);   % 5th harmonic rotating frame
+
+plot(T1);   sgtitle('T_1(\theta) — fundamental dq transform');
+plot(T2);   sgtitle('T_2(\theta) — 2nd harmonic rotating frame');
+stem(T2);   sgtitle('T_2 — phasor content (only \pm 2 non-zero)');
+
+%% 2b. Define targeted harmonics and build combined output matrix
+K_target = [2, 4];   % harmonic orders to reject in i_abc
+
+% q-axis row of T_1 (second row) — selects i_q for power factor control
+T1_q = T1{2,:};    % 1×3 PhasorArray
+
+% Stack output matrix: C(t) maps x = [i_abc; v_dc] → y
+%   y = [v_dc;  i_q;  i_{dq_2};  i_{dq_4}]
+Cout = [PhasorArray(zeros(1,3)),  PhasorArray(1);          % v_dc
+        T1_q,                     PhasorArray(0);          % i_q
+        T2,                       PhasorArray(zeros(2,1)); % i_{dq_2}
+        T4,                       PhasorArray(zeros(2,1))];% i_{dq_4}
+
+nz = size(Cout, 1);   % = 7 integrator states
+
+plot(Cout);   sgtitle('Output matrix C(t) — multi-frequency selection');
+stem(Cout);   sgtitle('C(t) — harmonic content');
+
 %% 2c. Harmonic domain output matrix  C_TB = T_tb(Cout, h)
 h_out = 10;
 C_TB = T_tb(Cout, h_out);   % Toeplitz-block form
@@ -323,48 +355,73 @@ The frequency-shift operator $\mathcal{N}$ naturally handles the periodicity. Th
 $$-\mathcal{N} \mathcal{M} - \mathcal{M} (\mathcal{A} + \mathcal{A}(\mathcal{D}^e) - \mathcal{N}) + \mathcal{L} \mathcal{C} = 0$$
 
 ```matlab
-%% 5a. Reuse C(t) from §2 (multi-frequency output matrix)
-%   Cout already defined in §2:
-%     y = [v_dc;  i_q;  i_{dq_2};  i_{dq_4}]   (7×1)
-%     Cout = [0, 1;  T1_q, 0;  T2, 0;  T4, 0]   (7×4 PhasorArray)
-%
-%   No oscillator matrix needed: O = 0.
+%% 3a. Compute dq equilibrium from steady-state equations
+%   In steady-state dq:  0 = -rg*idq - Lg*R*ω*idq - ddq*Vdc - edq
+%                         0 = (3/2)*ddq'*idq - iload
 
-%% 5b. Integral gains L (block-diagonal, constant)
-%   L = blkdiag(ℓ_vdc, ℓ_iq, ℓ_2*I_2, ℓ_4*I_2)
-ell_vdc = 0.1;            % v_dc integrator gain
-ell_iq  = 0.8165;         % i_q integrator gain (≈ sqrt(2/3))
-ell_2   = 0.1143;         % i_{dq_2} integrator gain
-ell_4   = 0.1143;         % i_{dq_4} integrator gain
+Vdc_e = param.Vdc_ref;
+iload_n = Vdc_e / param.Rload;    % nominal load current [A]
 
-L_full = blkdiag(ell_vdc, ell_iq, ell_2*eye(2), ell_4*eye(2));
-L_pa = PhasorArray(L_full);   % 7×7 PhasorArray (constant)
+% Grid voltage in dq: e_d = -sqrt(3)*Erms, e_q = 0
+%   (depends on convention; here e_a = -sqrt(2)*Erms*cos(ωt))
+e_d = -sqrt(3) * param.Erms;
+e_q = 0;
 
-%% 5c. Solve harmonic Sylvester equation  (O = 0)
-%   -N M - M (A + A(D^e) - N) + L C = 0
-%   ⟹ Sylv_harmonique(O=0, A_err, L*C, h, T)
+% Impose i_q = 0 → power factor = 1
+i_q = 0;
 
-O_pa = PhasorArray(zeros(nz));   % O = 0: no oscillator!
+% From DC bus: (3/2)*(d_d*i_d + d_q*i_q) = iload_n
+% From current d-axis: 0 = -rg*i_d + Lg*ω*i_q - d_d*Vdc - e_d
+% From current q-axis: 0 = -rg*i_q - Lg*ω*i_d - d_q*Vdc - e_q
 
-M = Sylv_harmonique(O_pa, A_err, L_pa * Cout, h_solve, T);
+% Solve for i_d from power balance: P_ac = P_dc
+%   (3/2)*e_d*i_d = Vdc * iload_n  (lossless approx, then refine)
+i_d = (2/3) * Vdc_e * iload_n / e_d;
 
-% Inspect M
-stem(M);   sgtitle('Forwarding matrix M — harmonic content (O=0)');
-plot(M);   sgtitle('M(t) — time domain');
+% Duty cycles from current equations
+d_d = (-param.rg * i_d + param.Lg * param.omega * i_q - e_d) / Vdc_e;
+d_q = (-param.rg * i_q - param.Lg * param.omega * i_d - e_q) / Vdc_e;
+
+fprintf('Equilibrium: i_d=%.3f A, i_q=%.3f A, d_d=%.4f, d_q=%.4f\n', ...
+    i_d, i_q, d_d, d_q);
+
+%% 3b. Build harmonic setpoint (PhasorArrays)
+%  Relation:  I_{a,1} = (1/sqrt(6))*(i_d - j*i_q)
+%             D_{a,1} = (1/sqrt(6))*(d_d - j*d_q)
+
+% Phase-a current setpoint
+Ia_e = ScalarPhasorArray([0, (i_d - 1i*i_q)/sqrt(6)], 'isreal', true);
+I_abc_e = Ia_e.PhaseShift([0; -2*pi/3; 2*pi/3]);
+
+% DC voltage setpoint (constant)
+Vdc_e_pa = PhasorArray(Vdc_e);   % scalar, only 0th phasor
+
+% Full state setpoint
+Xe = [I_abc_e; Vdc_e_pa];       % 4×1 PhasorArray
+
+% Phase-a duty cycle setpoint
+Da_e = ScalarPhasorArray([0.5, (d_d - 1i*d_q)/sqrt(6)], 'isreal', true);
+D_abc_e = Da_e.PhaseShift([0; -2*pi/3; 2*pi/3]);
+De = D_abc_e;                    % 3×1 PhasorArray
+
+plot(Xe);    sgtitle('Nominal periodic setpoint x^e(t)');
+plot(De);    sgtitle('Nominal duty cycle d^e(t)');
+
+%% 3c.  Verify equilibrium: 0 = (A + A(d^e) - N) x^e + B v^e
+% Build A(d^e): bilinear coupling evaluated at the setpoint
+A_de = [PhasorArray(zeros(3,3)),  C33/param.Lg * De * PhasorArray(1);
+        De' / param.C,            PhasorArray(0)];
+
+% Disturbance (grid voltage + load current)
+Ve = [E_abc; PhasorArray(iload_n)];
+
+% Check: should be ≈ 0
+residual = A * Xe + A_de * Xe + B * Ve;
+fprintf('Equilibrium residual (should be ~0): %.2e\n', ...
+    max(abs(residual.pvalue()), [], 'all'));
 ```
 
-```matlab
-%% 5d. Tune H2 (forwarding aggressiveness)
-%   H2 = β * blkdiag(1, 0.1, I_2, I_2)
-GM_tb = T_tb(G_Xe' * M' * M, h_solve);
-sigma_max_GM = max(svd(full(GM_tb)));
-beta = (1/H1) * (1/50) / sigma_max_GM;
 
-H2_diag = blkdiag(1, 0.1, eye(2), eye(2));
-H2 = PhasorArray(beta * H2_diag);
-
-fprintf('Forwarding gain β = %.4f\n', beta);
-```
 
 The complete harmonic control (forwarding + integral) is:
 
@@ -382,19 +439,7 @@ with integrator dynamics $\dot z = L C(t) \overline{x}$ (no oscillator, $O = 0$:
 
 The periodic matrices $P(t)$ and $M(t)$ are reconstructed from their truncated Fourier coefficients.
 
-```matlab
-%% 6a. Extract periodic gain matrices for time-domain implementation
-%   P(t) = P_0 + Σ P_{c,k} cos(kθ) + P_{s,k} sin(kθ)
-%   M(t) = M_0 + Σ M_{c,k} cos(kθ) + M_{s,k} sin(kθ)
 
-h_max = 5;  % truncation for implementation (P and M decay rapidly)
-
-% PhasorArray stores harmonics; for implementation extract cos/sin form
-P_reduced = reduce(P, h_max);
-M_reduced = reduce(M, h_max);
-
-fprintf('Implementation truncation: h_max = %d\n', h_max);
-```
 
 ```matlab
 %% 6b. Simulation setup

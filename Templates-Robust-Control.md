@@ -27,17 +27,21 @@ $$\bigl(\mathcal{A}_0 + \omega_i \mathcal{A}_1\bigr)^H \mathcal{P} + \mathcal{P}
 ### Template
 
 ```matlab
+ HERE. Edit the wiki or regenerate.
+
 %% ── Polytopic Stability Test ────────────────────────────────────────────
 % Is there a common periodic Lyapunov function P(θ) > 0 for all ω ∈ [ω₁, ω₂]?
 
 %% 0. Problem data (replace with your system)
 nx = 3;  ha = 3;
-A0 = mreal(rand_phasor(nx, nx, ha, 'output', 'PhasorArray'));
-A1 = mreal(rand_phasor(nx, nx, ha, 'output', 'PhasorArray'));
-omega_bornes = [10, 100] * 2*pi;       % [rad/s]
+rng(42);
+A0 = PhasorArray(-5*eye(nx)) + PhasorArray.random(nx, nx, ha) * 0.1;
+A1 = PhasorArray.random(nx, nx, ha) * 0.1;
+A1 = A1 - A1.';  % Skew-symmetric (like Coriolis) so it stays stable at high omega
+omega_bornes = [20, 40] * 2*pi;       % [rad/s]
 
 hP   = 10;     % Lyapunov harmonic order
-hlmi = 10;     % LMI truncation order
+hlmi = 20;     % LMI truncation order
 
 %% 1. Decision variable
 P   = PhasorArray.ndsdpvar(nx, nx, hP);
@@ -65,7 +69,13 @@ sol = optimize(constraints, [], sdpsettings('solver', 'mosek', 'verbose', 0));
 if sol.problem == 0
     fprintf('System is ROBUSTLY STABLE over [%.1f, %.1f] rad/s\n', omega_bornes);
     P_opt = sdpval(P);
-    figure; plot(P_opt, 2*pi/omega_bornes(1)); title('Common Lyapunov P(t)');
+    figure; stem(P_opt); title('Common Lyapunov P(\theta)');    
+    figure; plot(HmqNEig(A0 + omega_bornes(1)*A1, hlmi, 2*pi/omega_bornes(1)), 'o'); legend('Eigenvalues at \omega_1');
+    hold on;plot(HmqNEig(A0 + omega_bornes(2)*A1, hlmi, 2*pi/omega_bornes(2)), 'o'); legend('Eigenvalues at \omega_2');
+    hold off;
+    figure; lsim(A0 + omega_bornes(1)*A1, 2, [], 2*pi/omega_bornes(1)); title('Response at \omega_1');
+    hold on;lsim(A0 + omega_bornes(2)*A1, 2, [], 2*pi/omega_bornes(2)); title('Response at \omega_2');
+    hold off;
 else
     fprintf('Stability LMI INFEASIBLE: %s\n', sol.info);
 end
@@ -94,6 +104,8 @@ $$\mathcal{A}_i \mathcal{P} + \mathcal{P} \mathcal{A}_i^H - \mathcal{B}_i \mathc
 ### Template
 
 ```matlab
+ HERE. Edit the wiki or regenerate.
+
 %% ── Polytopic LQR Synthesis (frequency-affine) ─────────────────────────
 %  ẋ = (A₀ + ω A₁ − ωN)X + (B₀ + ω B₁)U     ω ∈ [ωmin, ωmax]
 
@@ -101,10 +113,10 @@ $$\mathcal{A}_i \mathcal{P} + \mathcal{P} \mathcal{A}_i^H - \mathcal{B}_i \mathc
 nx = 3;  nu = 2;  ha = 3;
 omega_bornes = [100, 1500] * 2*pi / 60;    % RPM → rad/s
 
-A0 = mreal(rand_phasor(nx, nx, ha, 'output', 'PhasorArray'));
-A1 = mreal(rand_phasor(nx, nx, ha, 'output', 'PhasorArray'));
-B0 = mreal(rand_phasor(nx, nu, ha, 'output', 'PhasorArray'));
-B1 = mreal(rand_phasor(nx, nu, ha, 'output', 'PhasorArray'));
+A0 = (PhasorArray.random(nx, nx, ha));
+A1 = (PhasorArray.random(nx, nx, ha));
+B0 = (PhasorArray.random(nx, nu, ha));
+B1 = (PhasorArray.random(nx, nu, ha));
 
 Q = PhasorArray(diag([1 1 10]));    % state weight
 R = PhasorArray(eye(nu));           % control weight
@@ -120,7 +132,7 @@ X = PhasorArray.ndsdpvar(nu, nu, hP);
 sdpvar gam;
 
 PTB  = P.T_tb(hlmi);
-DwTB = (Dw * Dw').T_tb(hlmi);
+DwTB = T_tb((Dw * Dw'),hlmi);
 
 %% 2. Stability LMI at each vertex (products computed before lifting)
 F = [PTB >= 1e-6 * eye(size(PTB))];
@@ -133,8 +145,8 @@ for ii = 1:numel(omega_bornes)
     Ai = A0 + omega_i * A1;
     Bi = B0 + omega_i * B1;
 
-    AiP  = (Ai * P).T_tb(hlmi);     % T_tb(Ai·P)
-    BiY  = (Bi * Y).T_tb(hlmi);     % T_tb(Bi·Y)
+    AiP  = T_tb((Ai * P),hlmi);     % T_tb(Ai·P)
+    BiY  = T_tb((Bi * Y),hlmi);     % T_tb(Bi·Y)
     Pdot = Ni * PTB - PTB * Ni;      % lifted d/dt P(t)
 
     G1 = -(AiP + AiP') + Pdot + (BiY + BiY') - DwTB;
@@ -160,6 +172,10 @@ if sol.problem == 0
     fprintf('Optimal γ = %.4e\n', value(gam));
 
     figure; stem(K); sgtitle('K(\theta)');
+    T1 = 2*pi/omega_bornes(1);
+    A_cl = A0 + omega_bornes(1)*A1 + (B0 + omega_bornes(1)*B1)*K;
+    figure; plot(HmqNEig(A_cl, hlmi, T1), 'o'); title('Closed-loop eig at \omega_1');
+    figure; lsim(A_cl, 2, [], T1); title('Closed-loop response at \omega_1');
 end
 ```
 
@@ -184,6 +200,8 @@ $$\begin{bmatrix}\mathcal{W} & \mathcal{C}_i \mathcal{P} - \mathcal{D}_i \mathca
 ### Template
 
 ```matlab
+ HERE. Edit the wiki or regenerate.
+
 %% ── Polytopic H2 Synthesis ──────────────────────────────────────────────
 %  ẋ = [A]X + [B]U + Bw·w,    z = [C]X + [D]U
 %  [·]_i = ·₀ + ωᵢ·₁        ω ∈ [ωmin, ωmax]
@@ -192,14 +210,14 @@ $$\begin{bmatrix}\mathcal{W} & \mathcal{C}_i \mathcal{P} - \mathcal{D}_i \mathca
 nx = 3;  nu = 2;  ny = 4;  ha = 3;
 omega_bornes = [100, 1500] * 2*pi / 60;
 
-A0 = mreal(rand_phasor(nx, nx, ha, 'output', 'PhasorArray'));
-A1 = mreal(rand_phasor(nx, nx, ha, 'output', 'PhasorArray'));
-B0 = mreal(rand_phasor(nx, nu, ha, 'output', 'PhasorArray'));
-B1 = mreal(rand_phasor(nx, nu, ha, 'output', 'PhasorArray'));
-C0 = mreal(rand_phasor(ny, nx, ha, 'output', 'PhasorArray'));
-C1 = mreal(rand_phasor(ny, nx, ha, 'output', 'PhasorArray'));
-D0 = mreal(rand_phasor(ny, nu, ha, 'output', 'PhasorArray'));
-D1 = mreal(rand_phasor(ny, nu, ha, 'output', 'PhasorArray'));
+A0 = (PhasorArray.random(nx, nx, ha));
+A1 = (PhasorArray.random(nx, nx, ha));
+B0 = (PhasorArray.random(nx, nu, ha));
+B1 = (PhasorArray.random(nx, nu, ha));
+C0 = (PhasorArray.random(ny, nx, ha));
+C1 = (PhasorArray.random(ny, nx, ha));
+D0 = (PhasorArray.random(ny, nu, ha));
+D1 = (PhasorArray.random(ny, nu, ha));
 Bw = PhasorArray(eye(nx));
 
 hP = 10;  hlmi = 10;
@@ -211,7 +229,7 @@ W = PhasorArray.ndsdpvar(ny, ny, hP);
 
 PTB  = P.T_tb(hlmi);
 WTB  = W.T_tb(hlmi);
-BwTB = (Bw * Bw').T_tb(hlmi);
+BwTB = T_tb(Bw * Bw',hlmi);
 
 %% 2. LMIs at each vertex (products computed before lifting)
 F = [PTB >= 1e-6 * eye(size(PTB))];
@@ -226,15 +244,15 @@ for ii = 1:numel(omega_bornes)
     Ci = C0 + omega_i * C1;
     Di = D0 + omega_i * D1;
 
-    AiP  = (Ai * P).T_tb(hlmi);
-    BiY  = (Bi * Y).T_tb(hlmi);
+    AiP  = T_tb((Ai * P),hlmi);
+    BiY  = T_tb((Bi * Y),hlmi);
     Pdot = Ni * PTB - PTB * Ni;      % lifted d/dt P(t)
 
     % Stability: A P + P A^H - dot(P) - B Y - Y^H B^H + BwBw^H < 0
     F = [F; -(AiP + AiP') + Pdot + (BiY + BiY') - BwTB >= 1e-6*eye(size(PTB))];
 
     % H₂ performance: [W, CP-DY; (CP-DY)^H, P] >= 0
-    G21 = (Ci * P - Di * Y).T_tb(hlmi);
+    G21 = T_tb((Ci * P - Di * Y),hlmi);
     F = [F; [WTB, G21; G21', PTB] >= 1e-6*eye(size(WTB)+size(PTB))];
 end
 
@@ -248,6 +266,10 @@ if sol.problem == 0
     fprintf('Optimal H2 norm: %.4e\n', value(gamma));
 
     figure; stem(K); sgtitle('Gain-scheduled K(\theta)');
+    T1 = 2*pi/omega_bornes(1);
+    A_cl = A0 + omega_bornes(1)*A1 + (B0 + omega_bornes(1)*B1)*K;
+    figure; plot(HmqNEig(A_cl, hlmi, T1), 'o'); title('Closed-loop eig at \omega_1');
+    figure; lsim(A_cl, 2, [], T1); title('Closed-loop response at \omega_1');
 end
 ```
 
@@ -309,13 +331,15 @@ $\beta^*$ is found by **bisection**: double $\beta$ until infeasible, then binar
 ### Template
 
 ```matlab
+ HERE. Edit the wiki or regenerate.
+
 %% ── μ-Analysis via Bisection ────────────────────────────────────────────
 %  Multiplicative uncertainty: (1+δ)(A₀(θ) + ω A₁(θ)),  ω ∈ [ωmin, ωmax]
 
 %% 0. Problem data (replace with your system)
 nx = 3;  ha = 3;
-A0 = mreal(rand_phasor(nx, nx, ha, 'output', 'PhasorArray'));
-A1 = mreal(rand_phasor(nx, nx, ha, 'output', 'PhasorArray'));
+A0 = (PhasorArray.random(nx, nx, ha));
+A1 = (PhasorArray.random(nx, nx, ha));
 omega_bornes = [10, 100] * 2*pi;
 
 hP = 10;  hlmi = 10;
@@ -338,9 +362,9 @@ for i = 1:2
     Ni      = N_tb(nx, hlmi, T_i);
 
     % Nominal closed-loop: A_i P and derivative NP-PN
-    AiP  = (Ai * P).T_tb(hlmi) - Ni * PTB;   % = (A_i,T − ωN)·P
+    AiP  = T_tb((Ai * P),hlmi) - Ni * PTB;   % = (A_i,T − ωN)·P
     % Uncertainty channel: plant Toeplitz (without N)
-    AiP_plant = (Ai * P).T_tb(hlmi);          % = T_tb(Ai·P)
+    AiP_plant = T_tb((Ai * P),hlmi);          % = T_tb(Ai·P)
 
     LMI_nom{i}  = [AiP + AiP',  AiP_plant'; AiP_plant, -DTB];
     D_beta{i}   = blkdiag(DTB, zeros(size(DTB)));

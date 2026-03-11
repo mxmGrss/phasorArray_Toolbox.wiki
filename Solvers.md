@@ -21,6 +21,20 @@ The **`hmq_sim`** engine is the custom backbone for direct differential equation
 
 ---
 
+## 0b. Harmonic Division Solver (Adaptive)
+
+The toolbox features a high-performance solver for harmonic matrix equations, which optimizes the number of harmonics $h$ dynamically to meet a precision target.
+
+### Adaptive Convergence Engine
+- **Regime Detection**: Automatically switches between **Exponential** convergence (for healthy, invertible systems) and **Algebraic** convergence (for singular or near-singular systems).
+- **Log-Extrapolation Jumps**: Instead of incrementing $h$ one by one, the solver predicts the required $h$ to reach the target residual and "jumps" ahead safely.
+- **Safety Jumps**: Jumps are capped at a 50% increase or +50 harmonics to prevent memory overruns.
+- **Early Exit**: If a system is purely algebraic and the target $h$ is mathematically unattainable, the solver stops early to avoid wasting cycles.
+
+Used by default in `mldivide` (`\`) and `mrdivide` (`/`).
+
+---
+
 ## 1. Stability Analysis (Floquet)
 
 To determine the stability of a periodic system $\dot{x}(t) = A(t)x(t)$, we compute the characteristic exponents (Floquet exponents) of the Harmonic State Matrix.
@@ -37,15 +51,28 @@ eigenvalues = HmqNEig(A, h, T, [method])
 *   **`T`**: System period.
 
 **Interpretation:**
-*   If `real(eigenvalues) < 0`: System is **Stable**.
-*   If `real(eigenvalues) > 0`: System is **Unstable**.
+*   If `real(eigenvalues) < 0`:### `plot3D(A)` — 3D plot
 
-![Floquet Exponents Convergence](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/floquet_convergence.gif?raw=true)
+Plots the evolution in a Real–Imaginary–Time space. Useful for visualizing complex-valued signals.
 
----
+![3D Time-Domain Evaluation](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/time_domain3D_evaluation_Ar.svg?raw=true)
 
-## 2. Lyapunov & Sylvester Equations
+```matlab
+Ar = PhasorArray.random(3, 3, 5, "time_structure", "cmplx");
+plot3D(Ar, 2*pi);
+```
 
+### `plotConvergence(residual)` — solver diagnostics
+
+Displays the convergence history of the adaptive harmonic solver. It provides three panels:
+1. **Residual Evolution**: $\log_{10}$ of the relative residual vs harmonic order $h$.
+2. **Algebraic Slope**: Local slope $s_{alg}$ (should be constant if logic is algebraic).
+3. **Exponential Slope**: Local decay rate $s_{exp}$ (linear on log scale).
+
+```matlab
+[X, r] = A \ B;
+plotConvergence(r); % or call it via mldivide option: A.mlHmcDivide(B, 'plotConvergence', true)
+```
 Solves equations of the form:
 $(\mathcal{A} - \mathcal{N})^* \mathcal{P} + \mathcal{P} (\mathcal{A} - \mathcal{N}) + \mathcal{Q} = 0 $
 

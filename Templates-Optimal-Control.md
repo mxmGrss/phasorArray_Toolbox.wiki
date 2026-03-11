@@ -28,11 +28,13 @@ $$\text{s.t.}\quad\begin{bmatrix}
 \mathcal{Y} & 0 & -\mathcal{R}^{-1}
 \end{bmatrix}\!\!\leq 0$$
 
-where $\dot{ \mathcal{S}} = \mathcal{NS - SN}$ with $N = I_n \otimes \mathrm{diag}(j k\omega)$.
+where the lifted time-derivative satisfies $\mathcal{T}(\dot S) = \dot{\mathcal{S}} + \mathcal{N}\mathcal{S} - \mathcal{S}\mathcal{N}$ with $N = I_n \otimes \mathrm{diag}(j k\omega)$; for periodic $S$, $\dot{\mathcal{S}}=0$ so $\mathcal{T}(\dot S)=\mathcal{N}\mathcal{S}-\mathcal{S}\mathcal{N}$.
 
 ### Template
 
 ```matlab
+ HERE. Edit the wiki or regenerate.
+
 %% ── Periodic LQR via Schur-Complement LMI ──────────────────────────────
 % dx/dt = A(t)x + B(t)u    with A(t), B(t) periodic of period T
 
@@ -41,8 +43,8 @@ nx = 3;  nu = 2;  ha = 3;
 T = 0.1;
 
 rng(42);
-A = mreal(rand_phasor(nx, nx, ha, 'output', 'PhasorArray'));
-B = mreal(rand_phasor(nx, nu, ha, 'output', 'PhasorArray'));
+A = PhasorArray(-2*eye(nx)) + PhasorArray.random(nx, nx, ha)*0.5; % strictly stable open-loop for illustration
+B = (PhasorArray.random(nx, nu, ha));
 
 % LQ weights (periodic or constant)
 Ql = PhasorArray(diag(10*ones(nx,1)));   % state weight
@@ -60,10 +62,12 @@ N  = N_tb(A, h, T);
 
 %% 2. Schur-complement LMI
 LMI_top = (A*Q_var + B*Y) + (A*Q_var + B*Y).';
+LMI_top_tb = LMI_top.T_tb(h) - (N*QT - QT*N);   % -dQ/dt lifting
+LMI_top_tb = 0.5 * (LMI_top_tb + LMI_top_tb'); % Enforce exact numerical symmetry
 
-F = [QT >= eye(size(QT))];          % Q > 0
+F = [QT >= 1e-4 * eye(size(QT))];     % Q > 0
 F = [F, [...
-    LMI_top.T_tb(h) - N*QT - QT*N',  Q_var.T_tb(h),         Y.T_tb(h)';
+    LMI_top_tb,                       Q_var.T_tb(h),         Y.T_tb(h)';
     Q_var.T_tb(h),                    -T_tb(Ql^-1, h),        zeros((2*h+1)*nx, (2*h+1)*nu);
     Y.T_tb(h),                         zeros((2*h+1)*nu, (2*h+1)*nx), -T_tb(Rl^-1, h)] <= 0];
 
@@ -77,6 +81,7 @@ if sol.problem == 0
     K = K.reduce('reduceMethod', 'relative', 'reduceThreshold', 1e-4);
 
     % Verify closed-loop stability
+    figure; stem(K); sgtitle('Controller gain K(\theta)');
     figure; plot(HmqNEig(A + B*K, h, T), 'o'); title('Closed-loop eigenvalues');
     figure; lsim(A + B*K, 2, [], T);           title('Closed-loop response');
 else
@@ -95,6 +100,8 @@ by fixed-point iteration on the periodic Lyapunov equation, converging to the st
 ### Template
 
 ```matlab
+ HERE. Edit the wiki or regenerate.
+
 %% ── Periodic LQR via Iterative Riccati ──────────────────────────────────
 % dx/dt = A(t)x + B(t)u    with period T
 
@@ -103,8 +110,8 @@ nx = 3;  nu = 2;  ha = 3;
 T = 0.1;
 
 rng(42);
-A = mreal(rand_phasor(nx, nx, ha, 'output', 'PhasorArray'));
-B = mreal(rand_phasor(nx, nu, ha, 'output', 'PhasorArray'));
+A = PhasorArray(-5*eye(nx)) + PhasorArray.random(nx, nx, ha)*0.5; % strictly stable open-loop for illustration
+B = PhasorArray.random(nx, nu, ha);
 
 Q = PhasorArray(10*eye(nx));     % state weight
 R = PhasorArray(eye(nu));        % control weight
@@ -112,7 +119,7 @@ K0 = PhasorArray(zeros(nu,nx));  % initial stabilising gain (zero if A is open-l
 
 %% 1. Solve — automatic harmonic truncation growth
 [K, S, htrunc, H] = RicHarmonicKlein(A, B, Q, R, K0, T, ...
-    'max_iter', 100, 'residualThreshold', 1e-8, 'autoUpdateh', true);
+    'max_iter', 100, 'residualThreshold', 1e-5, 'autoUpdateh', true);
 
 %% 2. Inspect result
 fprintf('Final truncation order: h = %d\n', htrunc);
@@ -120,6 +127,7 @@ fprintf('Gain K has %d harmonics\n', (size(K,3)-1)/2);
 
 figure; stem(K); sgtitle('Controller gain K(\theta)');
 figure; plot(HmqNEig(A - B*K, htrunc, T), 'o'); title('Closed-loop eigenvalues');
+figure; lsim(A - B*K, 2, [], T); title('Closed-loop response');
 ```
 
 > [!TIP]
@@ -140,57 +148,70 @@ $$\text{s.t.}\quad \mathcal{P} > 0,\quad
 \mathcal{B}^H \mathcal{P} & \gamma I
 \end{bmatrix}\!\geq 0$$
 
-where $\dot{\mathcal{P}} = \mathcal{N}\mathcal{P} - \mathcal{P}\mathcal{N}$ is the lifted representation of $\frac{\mathrm d}{\mathrm dt}P(t)$.
+where the lifted time-derivative satisfies $\mathcal{T}(\dot P) = \dot{\mathcal{P}} + \mathcal{N}\mathcal{P} - \mathcal{P}\mathcal{N}$; for periodic $P$, $\dot{\mathcal{P}}=0$ so $\mathcal{T}(\dot P)=\mathcal{N}\mathcal{P}-\mathcal{P}\mathcal{N}$.
 
 ### Template
 
 ```matlab
+ HERE. Edit the wiki or regenerate.
+
 %% ── H2 Synthesis (state-feedback form) ──────────────────────────────────
-% dx/dt = A(t)x + B(t)u + B_w(t)w
-% z     = C(t)x + D(t)u            (performance output)
+% dx/dt = A(t)x + B_w(t)w + B_u(t)u
+% z     = C_z(t)x + D_z(t)u            (performance output)
 
 %% 0. Problem data
-nx = 2;  nu = 2;  ny = 2;  ha = 3;
-T = 3;
+nx = 3;  nw = 2; nu = 2;  nz = 3;  ha = 3;
+T = 0.1;
 
 rng(42);
-A = PhasorArray.random(nx, nx, ha);
-B = PhasorArray.random(nx, nu, ha);
-C = PhasorArray.random(ny, nx, ha);
+A  = PhasorArray(-5*eye(nx)) + PhasorArray.random(nx, nx, ha)*0.1; % strictly stable open-loop for illustration
+Bw = PhasorArray.random(nx, nw, ha);
+Bu = PhasorArray.random(nx, nu, ha);
+Cz = PhasorArray.random(nz, nx, ha);
+Dz = PhasorArray.random(nz, nu, ha);
 
-hP = 10;  h = 10;
+hP = 6;  h = 6;
 
 %% 1. Decision variables
-P   = PhasorArray.ndsdpvar(nx, nx, hP);
-gam = PhasorArray.ndsdpvar(1, 1, 0) * eye(nu);   % scalar γ·I
+Q = PhasorArray.ndsdpvar(nx, nx, hP, 'PhasorType', 'symmetric', 'real', true);
+Y = PhasorArray.ndsdpvar(nu, nx, hP, 'PhasorType', 'full', 'real', true);
+Z = PhasorArray.ndsdpvar(nz, nz, hP, 'PhasorType', 'symmetric', 'real', true);
 
-PT  = P.T_tb(h);
-N   = N_tb(nx, h, T);
+QT = Q.T_tb(h);
+YT = Y.T_tb(h);
+ZT = Z.T_tb(h);
+N  = N_tb(nx, h, T);
 
-%% 2. Build H₂ LMI (products computed in PhasorArray domain before lifting)
-AP  = (A' * P + P * A).T_tb(h);     % T_tb(A^H P + P A)
-Pdot = N * PT - PT * N;              % lifted d/dt P(t)
-CtC  = (C' * C).T_tb(h);            % T_tb(C^H C)
-PB   = (P * B).T_tb(h);             % T_tb(P B)
+%% 2. Build H₂ LMI
+% LMI 1: A Q + Q A' + Bu Y + Y' Bu' - dQ/dt + Bw Bw' < 0
+LMI1 = A*Q + Q*A' + Bu*Y + Y'*Bu' + Bw*Bw';
+LMI1_tb = LMI1.T_tb(h) - (N*QT - QT*N);
+LMI1_tb = 0.5 * (LMI1_tb + LMI1_tb'); % Enforce exact numerical symmetry
 
-F11 = -(AP + Pdot + CtC);
-F12 = PB;
+% LMI 2: [Z, Cz Q + Dz Y; *, Q] > 0
+LMI2_12 = Cz*Q + Dz*Y;
+LMI2_12_tb = LMI2_12.T_tb(h);
 
-F = [PT >= 0, ...
-     [F11,  F12; F12', -gam.T_tb(h)] <= 0];
+F = [ QT >= 0 ];
+F = [ F, LMI1_tb <= -1e-6 * eye(size(LMI1_tb)) ]; 
+F = [ F, [ ZT, LMI2_12_tb ; LMI2_12_tb', QT ] >= 0 ];
 
 %% 4. Solve
-obj = trace(gam{:,:,0});
+% Minimize Trace(Z_0)
+obj = trace(Z{:,:,0});
 sol = optimize(F, obj, sdpsettings('solver', 'mosek', 'verbose', 1));
 
-%% 5. Extract state-feedback K = γ⁻¹ B'P
+%% 5. Extract state-feedback K = Y Q⁻¹
 if sol.problem == 0
-    PP = PhasorArray(value(P.value));
-    K  = value(value(gam)) \ (B.' * PP);
+    Q_val = PhasorArray(value(Q.value));
+    Y_val = PhasorArray(value(Y.value));
+    K = Y_val / Q_val;
+    K = K.reduce('reduceMethod', 'relative', 'reduceThreshold', 1e-4);
 
-    fprintf('Optimal H2 norm: %.6f\n', value(value(gam(1))));
-    figure; plot(HmqNEig(A - B*K, h, T), '*'); title('Closed-loop eig');
-    figure; lsim(A - B*K, 10, [], T);
+    fprintf('Optimal H2 norm squared: %.6f\n', value(obj));
+    figure; stem(K); sgtitle('Controller gain K(\theta)');
+    figure; plot(HmqNEig(A + Bu*K, h, T), '*'); title('Closed-loop eig');
+    figure; lsim(A + Bu*K, 2, [], T);           title('Closed-loop response');
 else
     warning('LMI infeasible: %s', sol.info);
 end
@@ -208,14 +229,16 @@ via its equivalent Schur complement. Here $\mathcal{N}_c$ is a cross-coupling te
 ### Template
 
 ```matlab
+ HERE. Edit the wiki or regenerate.
+
 %% ── Riccati LMI (Schur Complement) ─────────────────────────────────────
 nx = 2;  nu = 2;  ha = 3;
 hP = 10;  h = 10;
 T = 3;
 
 rng(42);
-A = PhasorArray.random(nx, nx, ha, 'time_structure', 'real');
-B = rand_phasor(nx, nu, ha, 'output', 'PhasorArray');
+A = PhasorArray(-2*eye(nx)) + PhasorArray.random(nx, nx, ha)*0.5; % strictly stable open-loop for illustration
+B = PhasorArray.random(nx, nu, ha);
 
 % Riccati weights
 Q_ric = PhasorArray(eye(nx));
@@ -228,9 +251,9 @@ PT = P.T_tb(h);
 N  = N_tb(nx, h, T);
 
 %% 2. Schur form of the Riccati inequality (products before lifting)
-AP    = (A' * P + P * A).T_tb(h);    % T_tb(A^H P + P A)
+AP    = T_tb((A' * P + P * A),h);    % T_tb(A^H P + P A)
 Pdot  = N * PT - PT * N;              % lifted d/dt P(t)
-PB_Nc = (P * B).T_tb(h) + N_ric.T_tb(h)';   % T_tb(PB) + N_c^H
+PB_Nc = T_tb((P * B),h) + N_ric.T_tb(h)';   % T_tb(PB) + N_c^H
 
 F11 = AP + Pdot + Q_ric.T_tb(h);
 F12 = PB_Nc;
@@ -247,8 +270,9 @@ if sol.problem == 0
     PP = PhasorArray(value(P.value));
     K  = R_ric \ (B.' * PP + N_ric);
 
-    figure; plot(K, T, 'title', 'K(t)');
+    figure; stem(K); sgtitle('Controller gain K(\theta)');
     figure; plot(HmqNEig(A - B*K, h, T), '*'); title('Closed-loop eig');
+    figure; lsim(A - B*K, 2, [], T);           title('Closed-loop response');
 end
 ```
 
