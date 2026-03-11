@@ -22,14 +22,14 @@ by solving the **dual Lyapunov / Riccati inequality** so that the estimation err
 
 ### Mathematical formulation (dual of Schur LQR)
 
-$$\min_{\substack{\mathcal{Q}>0,\;\mathcal{Z}}}\; -\mathrm{tr}(\mathcal{Q}_0)$$
+$$\min_{\mathcal{Q}>0,\;\mathcal{Z}}\; -\mathrm{tr}(\mathcal{Q}_0)$$
 $$\text{s.t.}\quad\begin{bmatrix}
-\mathcal{A}^H \mathcal{Q} + \mathcal{Q}\mathcal{A} - \mathcal{C}^H \mathcal{Z}^H - \mathcal{Z}\mathcal{C} + \dot{\mathcal{Q}} & \mathcal{Q} & \mathcal{Z}^H \\
-\mathcal{Q} & -\mathcal{V}^{-1} & 0 \\
-\mathcal{Z} & 0 & -\mathcal{W}^{-1}
+\mathcal{A}^H \mathcal{Q} + \mathcal{Q}\mathcal{A} - \mathcal{Z}\mathcal{C} - \mathcal{C}^H \mathcal{Z}^H + \dot{\mathcal{Q}} & \mathcal{Q} & \mathcal{Z} \\\\
+\mathcal{Q} & -\mathcal{W}^{-1} & 0 \\\\
+\mathcal{Z}^H & 0 & -\mathcal{V}^{-1}
 \end{bmatrix}\!\!\leq 0$$
 
-where $\mathcal{W}$ is the lifted process noise covariance, $\mathcal{V}$ the measurement noise covariance, and the lifted time-derivative satisfies $\mathcal{T}(\dot Q) = \dot{\mathcal{Q}} + \mathcal{N}\mathcal{Q} - \mathcal{Q}\mathcal{N}$; for periodic $Q$, $\dot{\mathcal{Q}}=0$ so $\mathcal{T}(\dot Q)=\mathcal{N}\mathcal{Q}-\mathcal{Q}\mathcal{N}$.
+where $\mathcal{W}$ is the lifted process noise covariance, $\mathcal{V}$ the measurement noise covariance, and the lifted time-derivative satisfies $\mathcal{T}(\dot Q) = \dot{\mathcal{Q}} + \mathcal{N}\mathcal{Q} - \mathcal{Q}\mathcal{N}$. For periodic $Q$, $\dot{\mathcal{Q}}=0$ so $\mathcal{T}(\dot Q)=\mathcal{N}\mathcal{Q}-\mathcal{Q}\mathcal{N}$.
 
 The observer gain is recovered as $L = \mathcal{Q}^{-1} \mathcal{Z}^H$.
 
@@ -173,11 +173,11 @@ Minimises the $H_2$ norm from disturbance $w$ to estimation error $e$ by solving
 
 ### Mathematical formulation
 
-$$\min_{\substack{\mathcal{P}>0,\;\gamma}}\;\gamma$$
-$$\text{s.t.}\quad \mathcal{P} > 0,\quad
+$$\min_{\mathcal{P}>0}\;\mathrm{tr}(\mathcal{P}_0)$$
+$$\text{s.t.}\quad
 \begin{bmatrix}
--(\mathcal{A}\mathcal{P} + \mathcal{P}\mathcal{A}^H + \dot{\mathcal{P}} + \mathcal{W}) & \mathcal{P}\mathcal{C}^H \\
-\mathcal{C}\mathcal{P} & \gamma \mathcal{V}
+\mathcal{A}\mathcal{P} + \mathcal{P}\mathcal{A}^H - \dot{\mathcal{P}} + \mathcal{W} & \mathcal{P}\mathcal{C}^H \\\\
+\mathcal{C}\mathcal{P} & \mathcal{V}
 \end{bmatrix}\!\geq 0$$
 
 ### Template
@@ -262,7 +262,7 @@ end
 |:---|:---|:---|:---|
 | §1 Kalman (LMI) | Schur-complement | $\mathcal{Q}, \mathcal{Z}$ (YALMIP) | Polytopic / constrained design |
 | §2 Iterative Riccati | Lyapunov fixed-point | $\Sigma, L$ (numeric) | Fast LTP baseline |
-| §3 H₂ observer | Dual H₂ LMI | $\mathcal{P}, \gamma$ (YALMIP) | Optimal noise rejection |
+| §3 H₂ observer | Dual H₂ LMI | $\mathcal{P}$ (YALMIP) | Optimal noise rejection |
 
 > [!TIP]
 > **Duality rule of thumb:** take any control template from the [Optimal Control](Templates-Optimal-Control) page and apply the substitutions $A \to A^H$, $B \to C^H$, $Q_\text{state} \to W_\text{process}$, $R_\text{control} \to V_\text{measurement}$ to get the corresponding observer.

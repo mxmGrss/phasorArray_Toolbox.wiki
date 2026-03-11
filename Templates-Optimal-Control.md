@@ -141,14 +141,15 @@ Minimises the $H_2$ norm of the periodic closed-loop from disturbance $w$ to per
 
 ### Mathematical formulation
 
-$$\min_{\substack{\mathcal{P}>0,\;\gamma}}\;\gamma$$
-$$\text{s.t.}\quad \mathcal{P} > 0,\quad
-\begin{bmatrix}
--(\mathcal{A}^H \mathcal{P} + \mathcal{P}\mathcal{A} + \dot{\mathcal{P}} + \mathcal{C}^H \mathcal{C}) & \mathcal{P}\mathcal{B} \\\\
-\mathcal{B}^H \mathcal{P} & \gamma I
-\end{bmatrix}\!\geq 0$$
+$$\min_{\mathcal{Q}>0,\;\mathcal{Y},\;\mathcal{Z}}\;\mathrm{tr}(\mathcal{Z}_0)$$
+$$\text{s.t.}\quad
+\mathcal{A}\mathcal{Q} + \mathcal{Q}\mathcal{A}^H + \mathcal{B}_u\mathcal{Y} + \mathcal{Y}^H\mathcal{B}_u^H - \dot{\mathcal{Q}} + \mathcal{B}_w\mathcal{B}_w^H \leq 0$$
+$$\begin{bmatrix}
+\mathcal{Z} & \mathcal{C}_z\mathcal{Q} + \mathcal{D}_z\mathcal{Y} \\\\
+(\mathcal{C}_z\mathcal{Q} + \mathcal{D}_z\mathcal{Y})^H & \mathcal{Q}
+\end{bmatrix} \geq 0$$
 
-where the lifted time-derivative satisfies $\mathcal{T}(\dot P) = \dot{\mathcal{P}} + \mathcal{N}\mathcal{P} - \mathcal{P}\mathcal{N}$; for periodic $P$, $\dot{\mathcal{P}}=0$ so $\mathcal{T}(\dot P)=\mathcal{N}\mathcal{P}-\mathcal{P}\mathcal{N}$.
+where $\mathcal{Q} = \mathcal{P}^{-1}$ and $\mathcal{Y} = \mathcal{K}\mathcal{Q}$. For periodic $Q$, the lifted time-derivative is $\mathcal{T}(\dot Q) = \mathcal{N}\mathcal{Q} - \mathcal{Q}\mathcal{N}$.
 
 ### Template
 
