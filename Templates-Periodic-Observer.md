@@ -36,7 +36,8 @@ The observer gain is recovered as $L = \mathcal{Q}^{-1} \mathcal{Z}^H$.
 ### Template
 
 ```matlab
- 
+
+
 %% ── Periodic Kalman Filter (Schur LMI — dual of LQR) ───────────────────
 %  ẋ = A(t)x + B(t)u + w       (process noise w, covariance W)
 %  y = C(t)x + v               (measurement noise v, covariance V)
@@ -120,7 +121,8 @@ The duality mapping is:
 ### Template
 
 ```matlab
- 
+
+
 %% ── Periodic Observer via Iterative Riccati ─────────────────────────────
 %  ẋ = A(t)x + w,    y = C(t)x + v
 
@@ -181,7 +183,8 @@ $$\text{s.t.}\quad
 ### Template
 
 ```matlab
- 
+
+
 %% ── H₂ Observer (Periodic Kalman Filter) ────────────────────────────────
 %  dx/dt = A(t)x + w,    y = C(t)x + v,    e = x - x̂
 %  w ~ N(0, W(t)),       v ~ N(0, V(t))
