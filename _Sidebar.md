@@ -14,7 +14,7 @@
   * [Solvers](Solvers)
 * [Examples](Examples)
   * [Mathieu Pendulum](Example-Mathieu-Pendulum)
-* **Templates**
+* **[Templates](Templates)**
   * [Optimal Control](Templates-Optimal-Control)
   * [Robust Control](Templates-Robust-Control)
   * [Periodic Observers](Templates-Periodic-Observer)
