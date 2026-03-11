@@ -359,7 +359,6 @@ else
     warning('LMI infeasible: %s', sol.info);
 end
 ```
-```
 
 ---
 
