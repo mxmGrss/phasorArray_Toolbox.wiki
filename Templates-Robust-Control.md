@@ -286,7 +286,7 @@ $$\begin{cases} \dot x = A(t)x + B_w(t)w \\ z = C_z(t)x + D_z(t)w \end{cases}$$
 $$\min_{\mathcal{P}>0,\;\gamma}\; \gamma$$
 $$\text{s.t.}\quad
 \begin{bmatrix}
-\mathcal{A}^H \mathcal{P} + \mathcal{P}\mathcal{A} - \dot{\mathcal{P}} & \mathcal{P}\mathcal{B}_w & \mathcal{C}_z^H \\
+\mathcal{A}^H \mathcal{P} + \mathcal{P}\mathcal{A} - {\mathcal{T}(\dot P)} & \mathcal{P}\mathcal{B}_w & \mathcal{C}_z^H \\
 \mathcal{B}_w^H\mathcal{P} & -\gamma I & \mathcal{D}_z^H \\
 \mathcal{C}_z & \mathcal{D}_z & -\gamma I
 \end{bmatrix} \leq 0$$
@@ -399,17 +399,17 @@ i.e. $`\dot x = (1+\delta)Ax`$. Since $`\delta`$ is scalar, $D$ is free.
 
 ### Harmonic-domain extension
 
-At each polytope vertex $\omega_i$, the lifted nominal dynamics is $`\mathcal{A}_i = \mathcal{T}_{tb}(A_i) - \omega_i\mathcal{N}`$ with $`A_i = A_0 + \omega_i A_1`$. The multiplicative uncertainty acts on the **plant** $`A_i(\theta)`$ (not on the derivative operator $\mathcal{N}$), so the uncertainty channel output is $`\hat{\mathcal{A}}_i = \mathcal{T}_{tb}(A_i)`$ (without $`\mathcal{N}`$).
+At each polytope vertex $\omega_i$, the nominal plant in the harmonic domain is $\hat{\mathcal{A}}_i = \mathcal{T}_{tb}(A_0 + \omega_i A_1)$. The multiplicative uncertainty acts only on the **plant**, while the lifted derivative operator $-\omega_i\mathcal{N}$ remains known and certain.
 
 Find the largest $\beta$ such that $\exists\;\mathcal{P} = \mathcal{P}^H > 0,\;\mathcal{D} = \mathcal{D}^H > 0$, for every vertex $\omega_i$:
 
 $$\begin{bmatrix}
-\mathcal{A}_i \mathcal{P} + \mathcal{P}\mathcal{A}_i^H + \beta  \mathcal{D} & \mathcal{P}\hat{\mathcal{A}}_i^H \\\\
+\hat{\mathcal{A}}_i \mathcal{P} + \mathcal{P}\hat{\mathcal{A}}_i^H - \omega_i(\mathcal{N}\mathcal{P} - \mathcal{P}\mathcal{N}) + \beta  \mathcal{D} & \mathcal{P}\hat{\mathcal{A}}_i^H \\\\
 \hat{\mathcal{A}}_i \mathcal{P} & -\mathcal{D}
 \end{bmatrix} \leq 0$$
 
 By Schur complement this is equivalent to:
-$$\mathcal{A}_i \mathcal{P} + \mathcal{P}\mathcal{A}_i^H + \beta  \mathcal{D} + \mathcal{P}\hat{\mathcal{A}}_i^H  \mathcal{D}^{-1}  \hat{\mathcal{A}}_i\mathcal{P} \leq 0$$
+$$\hat{\mathcal{A}}_i \mathcal{P} + \mathcal{P}\hat{\mathcal{A}}_i^H - \omega_i(\mathcal{N}\mathcal{P} - \mathcal{P}\mathcal{N}) + \beta  \mathcal{D} + \mathcal{P}\hat{\mathcal{A}}_i^H  \mathcal{D}^{-1}  \hat{\mathcal{A}}_i\mathcal{P} \leq 0$$
 
 - $\sqrt{\beta^*} > 1$: the system tolerates multiplicative perturbations exceeding 100 % of the dynamics — **robust**.
 - $\sqrt{\beta^*} < 1$: the robustness margin is less than unity — **fragile**.
