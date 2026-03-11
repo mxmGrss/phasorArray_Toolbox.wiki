@@ -28,7 +28,8 @@ $$\bigl(\mathcal{A}_0 + \omega_i \mathcal{A}_1\bigr)^H \mathcal{P} + \mathcal{P}
 ### Template
 
 ```matlab
- 
+
+
 %% ── Polytopic Stability Test ────────────────────────────────────────────
 % Is there a common periodic Lyapunov function P(θ) > 0 for all ω ∈ [ω₁, ω₂]?
 
@@ -104,7 +105,8 @@ $$\mathcal{A}_i \mathcal{P} + \mathcal{P} \mathcal{A}_i^H - \mathcal{B}_i \mathc
 ### Template
 
 ```matlab
- 
+
+
 %% ── Polytopic LQR Synthesis (frequency-affine) ─────────────────────────
 %  ẋ = (A₀ + ω A₁ − ωN)X + (B₀ + ω B₁)U     ω ∈ [ωmin, ωmax]
 
@@ -199,7 +201,8 @@ $$\begin{bmatrix}\mathcal{W} & \mathcal{C}_i \mathcal{P} - \mathcal{D}_i \mathca
 ### Template
 
 ```matlab
- 
+
+
 %% ── Polytopic H2 Synthesis ──────────────────────────────────────────────
 %  ẋ = [A]X + [B]U + Bw·w,    z = [C]X + [D]U
 %  [·]_i = ·₀ + ωᵢ·₁        ω ∈ [ωmin, ωmax]
@@ -416,7 +419,8 @@ $\beta^*$ is found by **bisection**: double $\beta$ until infeasible, then binar
 ### Template
 
 ```matlab
- 
+
+
 %% ── μ-Analysis via Bisection ────────────────────────────────────────────
 %  Multiplicative uncertainty: (1+δ)(A₀(θ) + ω A₁(θ)),  ω ∈ [ωmin, ωmax]
 
