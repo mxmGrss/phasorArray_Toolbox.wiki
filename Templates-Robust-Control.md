@@ -280,15 +280,15 @@ end
 
 Computes the $H_\infty$ norm ($\mathcal{L}_2$-gain) from a disturbance $w$ to an output $z$ for a periodic system:
 
-$$\begin{cases} \dot x = A(t)x + B_w(t)w \\ z = C_z(t)x + D_z(t)w \end{cases}$$
+$$\begin{cases} \dot x = A(t)x + B_w(t)w \\\\ z = C_z(t)x + D_z(t)w \end{cases}$$
 
 ### Mathematical formulation
 
 $$\min_{\mathcal{P}>0,\;\gamma}\; \gamma$$
 $$\text{s.t.}\quad
 \begin{bmatrix}
-\mathcal{A}^H \mathcal{P} + \mathcal{P}\mathcal{A} - {\mathcal{T}(\dot P)} & \mathcal{P}\mathcal{B}_w & \mathcal{C}_z^H \\
-\mathcal{B}_w^H\mathcal{P} & -\gamma I & \mathcal{D}_z^H \\
+\mathcal{A}^H \mathcal{P} + \mathcal{P}\mathcal{A} - {\mathcal{T}(\dot P)} & \mathcal{P}\mathcal{B}_w & \mathcal{C}_z^H \\\\
+\mathcal{B}_w^H\mathcal{P} & -\gamma I & \mathcal{D}_z^H \\\\
 \mathcal{C}_z & \mathcal{D}_z & -\gamma I
 \end{bmatrix} \leq 0$$
 
