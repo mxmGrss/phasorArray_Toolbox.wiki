@@ -6,7 +6,8 @@ Templates for robust stability analysis and gain-scheduled synthesis of periodic
 1. [Polytopic Stability](#1-polytopic-stability-ispolystable)
 2. [Polytopic LQR Synthesis](#2-polytopic-lqr-synthesis)
 3. [Polytopic H₂ Synthesis](#3-polytopic-h₂-synthesis)
-4. [μ-Analysis (Structured Singular Value)](#4-μ-analysis-structured-singular-value)
+4. [H-infinity Analysis (Bounded Real Lemma)](#4-h-infinity-analysis-bounded-real-lemma)
+5. [μ-Analysis (Structured Singular Value)](#5-μ-analysis-structured-singular-value)
 
 > [!NOTE]
 > These templates target **frequency-affine** (Linear Time-Periodic with varying period) systems of the form:
@@ -275,7 +276,94 @@ end
 
 ---
 
-## 4. μ-Analysis (Structured Singular Value)
+## 4. H-infinity Analysis (Bounded Real Lemma)
+
+Computes the $H_\infty$ norm ($\mathcal{L}_2$-gain) from a disturbance $w$ to an output $z$ for a periodic system:
+$$\begin{cases} \dot x = A(t)x + B_w(t)w \\ z = C_z(t)x + D_z(t)w \end{cases}$$
+
+### Mathematical formulation
+
+$$\min_{\mathcal{P}>0,\;\gamma}\; \gamma$$
+$$\text{s.t.}\quad
+\begin{bmatrix}
+\mathcal{A}^H \mathcal{P} + \mathcal{P}\mathcal{A} - \dot{\mathcal{P}} & \mathcal{P}\mathcal{B}_w & \mathcal{C}_z^H \\
+\mathcal{B}_w^H\mathcal{P} & -\gamma I & \mathcal{D}_z^H \\
+\mathcal{C}_z & \mathcal{D}_z & -\gamma I
+\end{bmatrix} \leq 0$$
+
+### Template
+
+```matlab
+```matlab
+%% ── H-infinity Analysis (Bounded Real Lemma) ───────────────────────────
+% Computes the H∞ norm (L2-gain) from disturbance w to output z
+% for a periodic system:  dx/dt = A(t)x + B_w(t)w
+%                             z = C_z(t)x + D_z(t)w
+
+%% 0. Problem data
+nx = 3;  nw = 2;  nz = 2;  ha = 3;
+T = 0.1;
+
+rng(42);
+A  = PhasorArray(-5*eye(nx)) + PhasorArray.random(nx, nx, ha)*0.1; % strictly stable open-loop
+Bw = PhasorArray.random(nx, nw, ha);
+Cz = PhasorArray.random(nz, nx, ha);
+Dz = PhasorArray.random(nz, nw, ha);
+
+hP = 6;  h = 6;
+
+%% 1. Decision variables
+P   = PhasorArray.ndsdpvar(nx, nx, hP, 'PhasorType', 'symmetric', 'real', true);
+gam = sdpvar(1, 1);
+
+PT = P.T_tb(h);
+N  = N_tb(nx, h, T);
+
+%% 2. Build BRL LMI
+% [ A'P + PA - dP/dt + Cz'Cz,  P Bw + Cz'Dz ]
+% [          *              ,   -gam^2 I + Dz'Dz ]  < 0
+%
+% By Schur complement on gam^2 (since gam > 0), a linear form in gam is:
+% [ A'P + PA - dP/dt,  P Bw,     Cz' ]
+% [      *          , -gam I,    Dz' ] < 0
+% [      *          ,    *  , -gam I ]
+
+AP   = (A' * P + P * A).T_tb(h);
+Pdot = N * PT - PT * N;
+PBw  = (P * Bw).T_tb(h);
+
+F11 = AP - Pdot;
+F12 = PBw;
+F13 = Cz.T_tb(h)';
+F23 = Dz.T_tb(h)';
+
+% We enforce exact symmetry internally
+LMI = [F11, F12, F13; F12', -gam * eye((2*h+1)*nw), F23; F13', F23', -gam * eye((2*h+1)*nz)];
+LMI = 0.5 * (LMI + LMI');
+
+F = [PT >= 0]; 
+F = [F, LMI <= -1e-6 * eye(size(LMI))];
+
+%% 4. Solve
+sol = optimize(F, gam, sdpsettings('solver', 'mosek', 'verbose', 1));
+
+%% 5. Extract result
+if sol.problem == 0
+    gamma_opt = value(gam);
+    fprintf('Optimal H-infinity norm (γ): %.4f\n', gamma_opt);
+    
+    P_val = PhasorArray(value(P.value));
+    figure; plot(P_val); sgtitle('Lyapunov Matrix P(t)');
+    figure; plot(HmqNEig(A, h, T), '*'); title('Open-loop eigenvalues');
+else
+    warning('LMI infeasible: %s', sol.info);
+end
+```
+```
+
+---
+
+## 5. μ-Analysis (Structured Singular Value)
 
 Quantifies the **multiplicative robustness margin** of the frequency-affine periodic system
 $$\dot x = \bigl(A_0(\theta) + \omega  A_1(\theta)\bigr)x, \qquad \omega \in [\omega_{\min},  \omega_{\max}]$$
@@ -416,7 +504,8 @@ fprintf('Robustness margin: |δ|_max = √β* = %.4f  (β* = %.4f)\n', sqrt(beta
 | §1 Polytopic stability | Feasibility test | $\mathcal{P}$ | $\mathcal{A}_i^H \mathcal{P} + \mathcal{P}\mathcal{A}_i < 0$ |
 | §2 Polytopic LQR | Gain synthesis | $\mathcal{P}, \mathcal{Y}, \mathcal{X}$ | Stability + Schur performance |
 | §3 Polytopic H₂ | Norm minimisation | $\mathcal{P}, \mathcal{Y}, \mathcal{W}$ | Stability + $[\mathcal{W},  \mathcal{CP}\!-\!\mathcal{DY}]$ |
-| §4 μ-analysis | Robustness margin | $\mathcal{P}, \mathcal{D}$ | D-scaled bisection on $\beta$ |
+| §4 H-infinity BRL | $H_\infty$ norm analysis | $\mathcal{P}, \gamma$ | Bounded Real Lemma LMI |
+| §5 μ-analysis | Robustness margin | $\mathcal{P}, \mathcal{D}$ | D-scaled bisection on $\beta$ |
 
 ---
 
