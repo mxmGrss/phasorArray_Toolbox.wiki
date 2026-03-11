@@ -285,7 +285,7 @@ end
 |:---|:---|:---|:---|
 | §1 Schur LQR | Periodic LQR | $\mathcal{S}, \mathcal{Y}$ (YALMIP) | Schur-complement LMI |
 | §2 Iterative Riccati | Periodic LQR | $S, K$ (numeric) | Lyapunov fixed-point |
-| §3 H₂ | H₂ norm minimisation | $\mathcal{P}, \gamma$ (YALMIP) | Bounded-Real LMI |
+| §3 H₂ | H₂ state-feedback synthesis | $\mathcal{Q}, \mathcal{Y}, \mathcal{Z}$ (YALMIP) | $H_2$ Synthesis LMI |
 | §4 Riccati LMI | General Riccati | $\mathcal{P}$ (YALMIP) | Schur Riccati LMI |
 
 > [!TIP]
