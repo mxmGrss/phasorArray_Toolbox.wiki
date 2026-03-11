@@ -279,6 +279,7 @@ end
 ## 4. H-infinity Analysis (Bounded Real Lemma)
 
 Computes the $H_\infty$ norm ($\mathcal{L}_2$-gain) from a disturbance $w$ to an output $z$ for a periodic system:
+
 $$\begin{cases} \dot x = A(t)x + B_w(t)w \\ z = C_z(t)x + D_z(t)w \end{cases}$$
 
 ### Mathematical formulation
