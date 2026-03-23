@@ -107,7 +107,7 @@ Solves the Harmonic Algebraic Riccati Equation (HARE) for optimal control: $(\ma
 Iterative solver using Kleinman's method .
 
 ```matlab
-[K, S] = RicHarmonicKlein(A, B, Q, R, K0, T)
+[K, S, info] = RicHarmonicKlein(A, B, Q, R, K0, T)
 ```
 
 *   **`A, B`**: System matrices.

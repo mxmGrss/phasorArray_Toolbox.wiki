@@ -144,8 +144,8 @@ V = PhasorArray(eye(ny));          % measurement noise covariance
 %  R_dual = V    (measurement noise = "control weight" in dual)
 L0 = PhasorArray(zeros(ny, nx));   % initial dual gain (ny × nx)
 
-[L_dual, Sigma, htrunc] = RicHarmonicKlein(A.', C.', W, V, L0, T, ...
-    'max_iter', 100, 'residualThreshold', 1e-3, 'autoUpdateh', true);
+[L_dual, Sigma, info_ric] = RicHarmonicKlein(A.', C.', W, V, L0, T, ...
+    'maxIter', 100, 'residualThreshold', 1e-3, 'autoUpdateh', true);
 
 %% 2. Observer gain: L = Σ C' V⁻¹
 %  Note: RicHarmonicKlein returns K = R⁻¹B'S in the control sense
