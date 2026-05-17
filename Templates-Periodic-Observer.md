@@ -154,6 +154,7 @@ L0 = PhasorArray(zeros(ny, nx));   % initial dual gain (ny × nx)
 L = L_dual.';
 
 %% 3. Verify observer poles
+htrunc = info_ric.h;   % final truncation order used by RicHarmonicKlein
 fprintf('Observer truncation order: h = %d\n', htrunc);
 figure; plot(HmqNEig(A - L*C, htrunc, T), 'o'); title('Observer eigenvalues');
 figure; stem(L); sgtitle('Observer gain L(\theta)');

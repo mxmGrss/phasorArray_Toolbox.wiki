@@ -85,7 +85,7 @@ Ar = PhasorArray.random(3, 3, 5, "time_structure", "cmplx");
 T_A = Ar.T_tb(10);    % size: (2*10+1)*3 × (2*10+1)*3 = 63×63
 
 % Block Toeplitz formalism  
-B_A = A.T_bt(10);    % same size, different ordering
+B_A = Ar.T_bt(10);   % same size, different ordering
 
 % Round-trip: PhasorArray → T_tb → fromTBMatrix → PhasorArray
 A_reconstructed = PhasorArray.fromTBMatrix(T_A, 3, 'n1');
@@ -93,7 +93,7 @@ A_reconstructed = PhasorArray.fromTBMatrix(T_A, 3, 'n1');
 ```
 
 > [!NOTE]
-> The legacy names `TB()` and `BT()` still work internally but are **deprecated**. Use `T_tb()` and `T_bt()` in new code.
+> `T_tb()` and `T_bt()` are convenience wrappers around `TB()` and `BT()`. All four names are live — use `T_tb()` / `T_bt()` in new code for readability.
 
 ### Sparse versions
 

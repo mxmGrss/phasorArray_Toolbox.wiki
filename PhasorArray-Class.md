@@ -77,7 +77,7 @@ Efficient creation of specific scalar waves.
 Methods to inspect the properties of the `PhasorArray`.
 
 ### Dimensions & Size
-*   **`size(A)`**: Returns `[cycles, rows, harmonics]` (Note: implementation may vary, check `dim` / `numelt`).
+*   **`size(A)`**: Returns `[m, n, 2h+1]` — standard MATLAB 3D array size where `m` = rows, `n` = cols, `2h+1` = number of harmonic slices.
 *   **`dim(A)`**: Returns the total number of matrix elements per time instant ($rows \times cols$).
 *   **`numelt(A)`**: Same as `dim`.
 *   **`h(A)`**: Returns the **highest harmonic order**.

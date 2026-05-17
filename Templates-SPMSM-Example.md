@@ -204,88 +204,65 @@ The extended state vector is $x_\mathrm{ext} = [i_\alpha,\;i_\beta,\;\omega_m,\;
 $$\dot x_\mathrm{ext} = \begin{bmatrix} \tilde A - \tilde B K & 0 \\\\ [0,\;0,\;p_p,\;0] & 0 \end{bmatrix} x_\mathrm{ext} + \begin{bmatrix} \tilde B & \begin{smallmatrix}0\\\\0\\\\0\\\\-1\\\\0\end{smallmatrix} \\\\ 0 & 0 \end{bmatrix}\begin{bmatrix}v_{\alpha\beta}\\\\\omega^*\end{bmatrix}$$
 
 ```matlab
-%% 3a. Frequency-affine decomposition
-A0 = A_aug;
-A1 = PhasorArray(zeros(nx_aug));     % no explicit ω-affine term for SPMSM with constant L
+%% 4a. Close the loop: Ã_cl = Ã − B̃K
+A_cl = A_aug - B_aug * K;     % 4×4 PhasorArray
 
-B0 = B_aug;
-B1 = PhasorArray(zeros(nx_aug, nu));
+%% 4b. Extend state with angle: dθ/dt = ω_m · pp
+%  New state: x_ext = [i_α; i_β; ω_m; z; θ]
+nx_ext = nx_aug + 1;
 
-plot(A0)   % visualise the periodic augmented dynamics
+A_ext = [A_cl,                             PhasorArray(zeros(nx_aug, 1));
+         PhasorArray([0, 0, param.pp, 0]), PhasorArray(0)];
 
-%% 3b. Operating range
-omega_bornes = [100, 3000] * 2*pi / 60;   % [RPM] → [rad/s electrical]
-omega_bornes = omega_bornes * param.pp;     % mechanical → electrical
+% Inputs: [v_α, v_β, ω_r*]  — ω_r* feeds the integrator as −ω_r*
+B_ext = [[B_aug; PhasorArray(zeros(1, nu))], [zeros(3,1); -1; 0]];
 
-%% 3c. LQR weights
-Q_lqr = PhasorArray(diag([10, 10, 100, 50000]));   % penalise speed error and integrator
-R_lqr = PhasorArray(eye(nu));                       % control effort
+C_ext = PhasorArray(eye(nx_ext));
+D_ext = PhasorArray(zeros(nx_ext, nu+1));
 
-Dw = PhasorArray(eye(nx_aug));                      % disturbance input matrix
+%% 4c. Build PhasorSS and wire LPV scheduling
+sys_cl = PhasorSS(A_ext, B_ext, C_ext, D_ext, [], ...
+    'StateName',  {'i_α', 'i_β', 'ω_m', 'z', 'θ'}, ...
+    'OutputName', {'i_α', 'i_β', 'ω_m', 'z', 'θ'}, ...
+    'InputName',  {'v_α', 'v_β', 'ω_r'});
 
-%% 3d. LMI synthesis
-hP   = 10;    % Lyapunov harmonic order
-hlmi = 10;    % LMI truncation order
+% θ = x(end) is both the last state and the LPV scheduling parameter
+sys_cl = sys_cl.setLPV(@(t, x, u) x(end));
 
-Y = PhasorArray.ndsdpvar(nu, nx_aug, hP, 'PhasorType', 'full');
-P = PhasorArray.ndsdpvar(nx_aug, nx_aug, hP);
-X = PhasorArray.ndsdpvar(nu, nu, hP);
-sdpvar gam;
+%% 4d. Simulate — speed ramp 0 → 800 RPM over 3 s
+x0    = [0; 0; 0; 0; 0];                   % zero initial state
+t_sim = linspace(0, 3, 5000);
+u_sim = zeros(length(t_sim), nu+1);
+u_sim(:, end) = 800/60*2*pi * ((t_sim)/2 .* (t_sim <= 2) + (t_sim > 2));
 
-PTB  = P.T_tb(hlmi);
-DwTB = T_tb((Dw * Dw'), hlmi);
+[y, t_out, x_out] = lsim(sys_cl, t_sim, u_sim, x0);
 
-F = [PTB >= 1e-6 * eye(size(PTB))];
+%% 4e. Results
+figure;
+subplot(3,1,1);
+plot(t_out, x_out(:,1), t_out, x_out(:,2));
+ylabel('Current [A]'); legend('i_\alpha', 'i_\beta');
+title('Closed-loop SPMSM — LPV simulation');
 
-for ii = 1:numel(omega_bornes)
-    omega_i = omega_bornes(ii);
-    T_i = 2*pi / omega_i;
-    Ni  = N_tb(nx_aug, hlmi, T_i);
+subplot(3,1,2);
+plot(t_out, x_out(:,3)*60/(2*pi)); hold on;
+plot(t_out, u_sim(:,end)*60/(2*pi));
+ylabel('Speed [RPM]'); legend('\omega_m', '\omega_r^*');
 
-    Ai = A0 + omega_i * A1;
-    Bi = B0 + omega_i * B1;
-
-    AiP  = T_tb((Ai * P), hlmi);
-    BiY  = T_tb((Bi * Y), hlmi);
-    Pdot = Ni * PTB - PTB * Ni;
-
-    G1 = -(AiP + AiP') + Pdot + (BiY + BiY') - DwTB;
-    F = [F; G1 >= 1e-6 * eye(size(G1))];
-end
-
-% Performance LMI
-Rsqrt = reduce(R_lqr^(1/2));
-G2 = [X, Rsqrt*Y; (Y.')*Rsqrt, P];
-F  = [F; G2.T_tb(hlmi) >= 1e-6 * eye(size(G2.T_tb(hlmi)))];
-F  = [F; phas(-trace(Q_lqr*P) - trace(X) + gam, 0) >= 0];
-
-%% 3e. Solve
-sol = optimize(F, gam, sdpsettings('solver', 'mosek', 'verbose', 1));
-
-if sol.problem ~= 0
-    error('LMI infeasible: %s', sol.info);
-end
-
-K = sdpval(Y) / sdpval(P);
-K = K.reduce('reduceMethod', 'relative', 'reduceThreshold', 1e-4);
-
-stem(K);   sgtitle('Gain-scheduled K(\theta)');
-plot(K)    % time-domain reconstruction
-plot(P)    % Lyapunov function
+subplot(3,1,3);
+plot(t_out, mod(x_out(:,5), 2*pi));
+ylabel('\theta [rad]'); xlabel('Time [s]'); legend('\theta_{elec}');
 ```
 
 ![Extended closed-loop A(θ)](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/spmsm_A_ext_time.svg?raw=true)
 
-
-
 ![PhasorSS closed-loop [A,B;C,D](θ)](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/spmsm_phasorss_bode.svg?raw=true)
-
-
 
 ![Closed-loop LPV simulation](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/spmsm_simulation.svg?raw=true)
 
 > [!TIP]
 > **Key points:**
+>
 > - Products are computed in the PhasorArray domain **before** lifting to Toeplitz, so no Hankel corrections are needed.
 > - The `feedback` method on `PhasorSS` can also be used instead of manual $\tilde A - \tilde B K$: `sys_cl = feedback(sys_ol, K, 'feedbackInput', 'state')`.
 > - The LPV parameter `p = @(t,x,u) x(end)` makes $\theta$ self-referencing: the ODE integrator advances $\theta$ via $\dot\theta = \omega_m \cdot p_p$, and the periodic matrices are evaluated at that $\theta$.

@@ -51,36 +51,23 @@ eigenvalues = HmqNEig(A, h, T, [method])
 *   **`T`**: System period.
 
 **Interpretation:**
-*   If `real(eigenvalues) < 0`:### `plot3D(A)` — 3D plot
 
-Plots the evolution in a Real–Imaginary–Time space. Useful for visualizing complex-valued signals.
+*   If `real(eigenvalues) < 0`: System is **Stable**.
+*   If `real(eigenvalues) > 0`: System is **Unstable**.
 
-![3D Time-Domain Evaluation](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/time_domain3D_evaluation_Ar.svg?raw=true)
+---
 
-```matlab
-Ar = PhasorArray.random(3, 3, 5, "time_structure", "cmplx");
-plot3D(Ar, 2*pi);
-```
+## 2. Lyapunov & Sylvester Equations
 
-### `plotConvergence(residual)` — solver diagnostics
-
-Displays the convergence history of the adaptive harmonic solver. It provides three panels:
-1. **Residual Evolution**: $\log_{10}$ of the relative residual vs harmonic order $h$.
-2. **Algebraic Slope**: Local slope $s_{alg}$ (should be constant if logic is algebraic).
-3. **Exponential Slope**: Local decay rate $s_{exp}$ (linear on log scale).
-
-```matlab
-[X, r] = A \ B;
-plotConvergence(r); % or call it via mldivide option: A.mlHmcDivide(B, 'plotConvergence', true)
-```
 Solves equations of the form:
 $(\mathcal{A} - \mathcal{N})^* \mathcal{P} + \mathcal{P} (\mathcal{A} - \mathcal{N}) + \mathcal{Q} = 0 $
 
-### `Lyap_Harmonique`
+### `LyapHarmonic`
+
 Solves the continuous-time Harmonic Lyapunov equation.
 
 ```matlab
-X = Lyap_Harmonique(A, Q, h, w)
+X = LyapHarmonic(A, Q, h, w)
 ```
 
 *   **`A`**: Periodic state matrix `PhasorArray`.
@@ -88,11 +75,12 @@ X = Lyap_Harmonique(A, Q, h, w)
 *   **`h`**: Truncation order.
 *   **`w`**: Angular frequency ($\omega = 2\pi/T$).
 
-### `Sylv_harmonique`
+### `SylvHarmonic`
+
 Solves the Harmonic Sylvester equation: $(\mathcal{A} + \mathcal{N}) \mathcal{X} + \mathcal{X} (\mathcal{B} - \mathcal{N}) + \mathcal{C} = 0$.
 
 ```matlab
-X = Sylv_harmonique(A, B, C, h, w)
+X = SylvHarmonic(A, B, C, h, w)
 ```
 
 *   **`A, B, C`**: Periodic matrices `PhasorArray`.
@@ -119,6 +107,15 @@ Iterative solver using Kleinman's method .
 **Returns:**
 *   **`K`**: Optimal feedback gain $K(t) = R^{-1}B^T S(t)$.
 *   **`S`**: Unique positive definite solution $S(t)$.
+*   **`info`**: Diagnostics struct with fields:
+
+| Field | Description |
+| :--- | :--- |
+| `info.h` | Final harmonic truncation order used |
+| `info.iter` | Number of Kleinman iterations |
+| `info.status` | `'converged'` or `'maxIter'` |
+| `info.resRicnorm` | Final normalised Riccati residual |
+| `info.relChange` | Relative change in $K$ at last iteration |
 
 ---
 
