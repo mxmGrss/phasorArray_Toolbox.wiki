@@ -1,10 +1,11 @@
 # Template: Periodic Observer
 
-Templates for state estimation in periodic systems — the **dual** of the control templates in [Optimal Control](Templates-Optimal-Control). All methods exploit the observation that the observer design swaps the roles of $A \leftrightarrow A^\top$, $B \leftrightarrow C^\top$, and $Q \leftrightarrow V$ (process ↔ measurement noise).
+Templates for state estimation in periodic systems — the **dual** of the control templates in [Optimal Control](Templates-Optimal-Control). All methods exploit the observation that the observer design swaps the roles of $A \leftrightarrow A^\top$, $B \leftrightarrow C^\top$, $Q \leftrightarrow W$ and $R \leftrightarrow V$ (state/control weights ↔ process/measurement noise covariances); for LTP data the swap also flips the time direction (see §2).
 
 **Contents**
 1. [Periodic Kalman Filter (LMI)](#1-periodic-kalman-filter-lmi)
 2. [Periodic Observer via Iterative Riccati](#2-periodic-observer-via-iterative-riccati-dual-richarmonicklein)
+   - [2bis. Dedicated function `KalHarmonicKleinGen`](#2bis-dedicated-function-kalharmonickleingen)
 3. [H₂ Observer (Dual of H₂ Control)](#3-h₂-observer-dual-of-h₂-control)
 
 > [!NOTE]
@@ -31,7 +32,14 @@ $$\text{s.t.}\quad\begin{bmatrix}
 
 where $\mathcal{W}$ is the lifted process noise covariance, $\mathcal{V}$ the measurement noise covariance, and the lifted time-derivative satisfies $\mathcal{T}(\dot Q) = \dot{\mathcal{Q}} + \mathcal{N}\mathcal{Q} - \mathcal{Q}\mathcal{N}$. For periodic $Q$, $\dot{\mathcal{Q}}=0$ so $\mathcal{T}(\dot Q)=\mathcal{N}\mathcal{Q}-\mathcal{Q}\mathcal{N}$.
 
-The observer gain is recovered as $L = \mathcal{Q}^{-1} \mathcal{Z}^H$.
+The observer gain is recovered as $L = \mathcal{Q}^{-1} \mathcal{Z}$.
+
+Here $\mathcal{Q}$ plays the role of the lifted **information matrix**
+(inverse covariance): the Schur complement of the LMI is the information-form
+Riccati inequality, and $Q^{-1}$ upper-bounds the error covariance achieved
+by the extracted gain. Maximising $\mathrm{tr}(\mathcal{Q}_0)$ tightens the
+bound; the optimum is a guaranteed-covariance observer, close to but not
+identical to the Kalman gain of §2 (the trace objective is a proxy).
 
 ### Template
 
@@ -66,10 +74,11 @@ Z     = PhasorArray.ndsdpvar(nx, ny, hP, 'PhasorType', 'full', 'real', true);
 QT = Q_var.T_tb(h);
 N  = N_tb(A, h, T);
 
-%% 2. Dual Schur-complement LMI
-%  Dual of the control problem: A Q + Q A' - Z C - C' Z' - dQ/dt + W
-LMI_top = (A * Q_var + Q_var * A' - Z * C - C' * Z');
-LMI_top_tb = LMI_top.T_tb(h) - (N*QT - QT*N);   % -dQ/dt lifting rules
+%% 2. Dual Schur-complement LMI (information form)
+%  Backward observer certificate, linear in (Q, Z = Q*L):
+%  A'Q + Q A - Z C - C' Z' + dQ/dt   (the derivative enters with +)
+LMI_top = (A' * Q_var + Q_var * A - Z * C - C' * Z');
+LMI_top_tb = LMI_top.T_tb(h) + (N*QT - QT*N);   % +dQ/dt lifting rule
 LMI_top_tb = 0.5 * (LMI_top_tb + LMI_top_tb'); % Enforce numerical symmetry
 
 ZT = Z.T_tb(h);
@@ -105,8 +114,8 @@ end
 
 ## 2. Periodic Observer via Iterative Riccati (Dual `RicHarmonicKlein`)
 
-Uses `RicHarmonicKlein` on the **dual system** to solve the periodic **filtering Riccati equation**:
-$$-\dot \Sigma + A\Sigma + \Sigma A^\top - \Sigma C^\top V^{-1} C \Sigma + W = 0$$
+Uses `RicHarmonicKlein` on the **dual system** to solve the periodic **filtering Riccati equation** (a *forward* equation):
+$$\dot \Sigma = A\Sigma + \Sigma A^\top - \Sigma C^\top V^{-1} C \Sigma + W$$
 
 The duality mapping is:
 
@@ -116,7 +125,52 @@ The duality mapping is:
 | $B$ | $C^\top$ |
 | $Q$ (state weight) | $W$ (process noise) |
 | $R$ (control weight) | $V$ (measurement noise) |
+| `direction='backward'` (default) | `direction='forward'` |
 | $K = R^{-1}B^\top S$ (gain) | $L = \Sigma C^\top V^{-1}$ (observer gain) |
+
+> [!WARNING]
+> **For LTP systems, transposition alone is NOT the duality.** The control
+> solver integrates a *backward* (cost-to-go) equation while the filter
+> Riccati is *forward* (covariance). Calling
+> `RicHarmonicKlein(A.', C.', W, V)` without `direction='forward'` solves the
+> covariance of the **anticausal** filter: a symmetric, positive, plausible,
+> and wrong answer (residual ratio $\sim 10^{11}$ on the true filtering
+> equation). The two coincide only in the LTI case.
+
+### The harmonic view: LTI duality on the lifted system
+
+In the harmonic domain the LTP plant is the LTI system with state matrix
+$\mathcal{A} - \mathcal{N}$ (where $\mathcal{A} = \mathcal{T}(A)$) and output
+matrix $\mathcal{C} = \mathcal{T}(C)$; see [Theory](Theory). Textbook LTI
+duality applies verbatim: the dual system is
+
+$$\dot Z = (\mathcal{A} - \mathcal{N})^{H} Z + \mathcal{C}^{H} U.$$
+
+Let $\Sigma$ denote the T-periodic error covariance; the stabilising
+solution of the lifted filter Riccati equation inherits the Toeplitz
+structure, so its unknown is $\mathcal{T}(\Sigma)$ and the equation is the
+plain algebraic Riccati equation
+
+$$(\mathcal{A} - \mathcal{N})\,\mathcal{T}(\Sigma) + \mathcal{T}(\Sigma)\,(\mathcal{A} - \mathcal{N})^{H} - \mathcal{T}(\Sigma)\,\mathcal{C}^{H} \mathcal{V}^{-1} \mathcal{C}\,\mathcal{T}(\Sigma) + \mathcal{W} = 0,$$
+
+with gain $\mathcal{L} = \mathcal{T}(\Sigma)\,\mathcal{C}^{H}\mathcal{V}^{-1} = \mathcal{T}(\Sigma C^\top V^{-1})$.
+
+Going back to the time domain: since $\mathcal{N}^{H} = -\mathcal{N}$,
+
+$$(\mathcal{A} - \mathcal{N})\,\mathcal{T}(\Sigma) + \mathcal{T}(\Sigma)\,(\mathcal{A} - \mathcal{N})^{H} = \mathcal{A}\,\mathcal{T}(\Sigma) + \mathcal{T}(\Sigma)\,\mathcal{A}^{H} - \big(\mathcal{N}\,\mathcal{T}(\Sigma) - \mathcal{T}(\Sigma)\,\mathcal{N}\big),$$
+
+where $\mathcal{N}\mathcal{T}(\Sigma) - \mathcal{T}(\Sigma)\mathcal{N} = \mathcal{T}(\dot\Sigma)$
+is the lifted derivative. The lifted ARE is therefore the Toeplitz transform
+of
+
+$$-\dot\Sigma + A\Sigma + \Sigma A^\top - \Sigma C^\top V^{-1} C \Sigma + W = 0,$$
+
+the **forward** filter Riccati above, with $L = \Sigma C^\top V^{-1}$. The
+sign of the derivative comes from the Hermitian transpose of the full lifted
+state matrix, $(\mathcal{A} - \mathcal{N})^H = \mathcal{A}^H + \mathcal{N}$.
+Transposing $\mathcal{A}$ alone, with $-\mathcal{N}$ left untouched, yields
+the anticausal problem of the warning above. In solver terms,
+`direction='forward'` supplies the $+\mathcal{N}$ required by the duality.
 
 ### Template
 
@@ -137,20 +191,21 @@ C = (PhasorArray.random(ny, nx, ha));
 W = PhasorArray(0.1 * eye(nx));    % process noise covariance
 V = PhasorArray(eye(ny));          % measurement noise covariance
 
-%% 1. Dual Riccati: solve on (A', C', W, V)
+%% 1. Dual Riccati: solve on (A', C', W, V) with the FORWARD direction
 %  A_dual = A'   (transpose of A)
 %  B_dual = C'   (transpose of C)
 %  Q_dual = W    (process noise = "state weight" in dual)
 %  R_dual = V    (measurement noise = "control weight" in dual)
+%  direction='forward' carries the causality (see theory note above)
 L0 = PhasorArray(zeros(ny, nx));   % initial dual gain (ny × nx)
 
 [L_dual, Sigma, info_ric] = RicHarmonicKlein(A.', C.', W, V, L0, T, ...
-    'maxIter', 100, 'residualThreshold', 1e-3, 'autoUpdateh', true);
+    'direction', 'forward', ...
+    'maxIter', 100, 'thresholdResidual', 1e-6, 'autoUpdateh', true);
 
 %% 2. Observer gain: L = Σ C' V⁻¹
-%  Note: RicHarmonicKlein returns K = R⁻¹B'S in the control sense
-%        which corresponds to L' = V⁻¹ C Σ in the observer sense.
-%  So L = L_dual' if viewing through duality.
+%  RicHarmonicKlein returns K = R⁻¹B'S in the control sense, which
+%  corresponds to L' = V⁻¹ C Σ in the observer sense: L = L_dual.'
 L = L_dual.';
 
 %% 3. Verify observer poles
@@ -168,18 +223,65 @@ figure; lsim(A - L*C, 2, [], T); title('Observer error dynamics');
 
 ---
 
-## 3. H₂ Observer (Dual of H₂ Control)
+## 2bis. Dedicated function `KalHarmonicKleinGen`
 
-Minimises the $H_2$ norm from disturbance $w$ to estimation error $e$ by solving the dual of the H₂ control LMI.
+`KalHarmonicKleinGen` packages the dual mapping of §2, including the
+mass-matrix (descriptor) case. For the plant
+
+$$E(t)\,\dot x = A(t)\,x + w, \qquad y = C(t)\,x + v$$
+
+it computes the periodic Kalman gain **without ever inverting $E(t)$ and
+without forming $\dot E(t)$**, and the observer is realised in descriptor
+form (mass *outside* the derivative, mirroring the plant):
+
+$$E(t)\,\dot{\hat x} = A(t)\,\hat x + L(t)\,\big(y - C(t)\,\hat x\big), \qquad L = E\,Y\,C^\top V^{-1}$$
+
+```matlab
+% Standard periodic Kalman filter (E = [] → identity):
+[L, Y, info] = KalHarmonicKleinGen(A, C, W, V);
+
+% Descriptor periodic Kalman filter (E(t) possibly time-varying):
+[L, Y, info] = KalHarmonicKleinGen(A, C, W, V, E, [], T, ...
+    'autoUpdateh', true, 'thresholdResidual', 1e-9);
+
+% info.resFiltnorm : residual of the filtering GARE, recomputed on the
+%                    filter side with the original data (independent check)
+```
+
+Internally it is the §2 recipe generalised: it calls
+`RicHarmonicKleinGen(A.', C.', W, V, E.', direction='forward',
+derivativeForm='sandwich')` and transposes the gain. The `'sandwich'` flag
+reflects a structural fact of descriptor filtering: the covariance GARE
+carries the *sandwiched* derivative $E\,\dot Y\,E^\top$, **not** the product
+derivative $\tfrac{d}{dt}(E\,Y\,E^\top)$, because the $\dot E$ terms cancel
+in the covariance substitution $P_z = E\,Y\,E^\top$. See the
+`KalHarmonicKleinGen` header for the full derivation.
+
+---
+
+## 3. H₂ Observer (covariance LMI, subsolution form)
+
+Finds the observer gain $L = P C^\top V^{-1}$ by maximising the Kalman covariance $\Sigma$ via a semidefinite programme.
 
 ### Mathematical formulation
 
-$$\min_{\mathcal{P}>0}\;\mathrm{tr}(\mathcal{P}_0)$$
+Let $F(P) = A P + P A^\top + W - P C^\top V^{-1} C P$ be the Riccati right-hand side.
+The Kalman covariance $\Sigma$ satisfies $\dot\Sigma = F(\Sigma)$.
+Any $P$ with $\dot P \leq F(P)$ (**subsolution**) stays below $\Sigma$ by comparison: $P(t) \leq \Sigma(t)$.
+The maximum subsolution is $\Sigma$ itself, so
+
+$$\max_{\mathcal{P} \geq 0}\;\mathrm{tr}(\mathcal{P}_0)$$
 $$\text{s.t.}\quad
 \begin{bmatrix}
 \mathcal{A}\mathcal{P} + \mathcal{P}\mathcal{A}^H - \dot{\mathcal{P}} + \mathcal{W} & \mathcal{P}\mathcal{C}^H \\\\
 \mathcal{C}\mathcal{P} & \mathcal{V}
 \end{bmatrix}\!\geq 0$$
+
+The Schur complement of this LMI is $\dot P \leq F(P)$, the subsolution condition.
+Its maximum is $P = \Sigma$.
+The observer gain follows as $L = P C^\top V^{-1}$.
+
+> **Sign note.** Negating the (1,1) block gives a *supersolution* condition $\dot P \geq F(P) + 2PC^\top V^{-1}CP$, which has no feasible $P$ (the Kalman covariance does not satisfy it). Using the positive sign with *minimise* instead of *maximise* also fails: $P = 0$ ($L = 0$) achieves cost zero and is always feasible.
 
 ### Template
 
@@ -211,31 +313,28 @@ P  = PhasorArray.ndsdpvar(nx, nx, hP, 'PhasorType', 'symmetric', 'real', true);
 PT = P.T_tb(h);
 N  = N_tb(nx, h, T);
 
-%% 2. Periodic Riccati LMI for observer
-% A P + P A' - P C' V^-1 C P - dP/dt + W < 0
-% Schur complement:
-% [ A P + P A' - dP/dt + W,  P C' ]
-% [          C P          ,   V   ] >= 0
+%% 2. Subsolution LMI  (Schur form of dP/dt <= F(P))
+% F(P) = A P + P A' + W - P C' V^-1 C P   (Riccati RHS)
+% dP/dt <= F(P)  <=>  [AP + PA' + W - dP/dt,  PC']  >= 0
+%                     [         CP           ,   V ]
+% Maximising tr(P_0) over the feasible set recovers P = Sigma (Kalman cov.).
 
-AP   = T_tb((A * P + P * A'),h);     
-Pdot = N * PT - PT * N;              % lifted d/dt P(t) properly with N*P - P*N
-PC   = T_tb((P * C'),h);             
+AP   = T_tb((A * P + P * A'), h);
+Pdot = N * PT - PT * N;              % T(dP/dt) = N*T(P) - T(P)*N
+PC   = T_tb((P * C'), h);
 WT   = W.T_tb(h);
 VT   = V.T_tb(h);
 
-F11 = AP - Pdot + WT;
-F12 = PC;
-
-LMI_tb = [F11,  F12; 
-          F12', VT];
+LMI_tb = [AP - Pdot + WT,  PC;
+          PC',              VT];
 LMI_tb = 0.5 * (LMI_tb + LMI_tb'); % Enforce exact symmetry numerically
 
 F = [ PT >= 0 ];
-F = [ F, LMI_tb >= 1e-6*eye(size(LMI_tb)) ];
+F = [ F, LMI_tb >= 0 ];
 
 %% 4. Solve
-% Minimize the mean variance Trace(P_0)
-obj = trace(P{:,:,0});
+% MAXIMISE tr(P_0): the maximum subsolution is P = Sigma (Kalman covariance).
+obj = -trace(P{:,:,0});
 sol = optimize(F, obj, sdpsettings('solver', 'mosek', 'verbose', 1));
 
 %% 5. Extract observer gain: L = P C' V⁻¹
@@ -263,10 +362,11 @@ end
 |:---|:---|:---|:---|
 | §1 Kalman (LMI) | Schur-complement | $\mathcal{Q}, \mathcal{Z}$ (YALMIP) | Polytopic / constrained design |
 | §2 Iterative Riccati | Lyapunov fixed-point | $\Sigma, L$ (numeric) | Fast LTP baseline |
+| §2bis `KalHarmonicKleinGen` | Dual Newton-Kleinman | $Y, L$ (numeric) | One-call Kalman, incl. descriptor $E(t)$ |
 | §3 H₂ observer | Dual H₂ LMI | $\mathcal{P}$ (YALMIP) | Optimal noise rejection |
 
 > [!TIP]
-> **Duality rule of thumb:** take any control template from the [Optimal Control](Templates-Optimal-Control) page and apply the substitutions $A \to A^H$, $B \to C^H$, $Q_\text{state} \to W_\text{process}$, $R_\text{control} \to V_\text{measurement}$ to get the corresponding observer.
+> **Duality rule of thumb (LTP):** take any control template from the [Optimal Control](Templates-Optimal-Control) page and apply the substitutions $A \to A^\top$, $B \to C^\top$, $Q_\text{state} \to W_\text{process}$, $R_\text{control} \to V_\text{measurement}$ **and** `direction='forward'` to get the corresponding observer; the sign flip of $\mathcal{N}$ carries the time reversal of the LTP duality (see §2). For Riccati-based designs, `KalHarmonicKleinGen` packages the whole mapping, mass matrix included.
 
 ---
 
