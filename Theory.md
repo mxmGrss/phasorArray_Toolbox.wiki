@@ -83,7 +83,7 @@ Visually, the difference lies in the grouping: `T_tb` groups by matrix elements 
 ### Usage
 
 ```matlab
-Ar = PhasorArray.random(3, 3, 5, "time_structure", "cmplx");
+Ar = PhasorArray.random(3, 3, 5, "symmetry", []);
 
 % Truncated Toeplitz matrix (Toeplitz Block formalism)
 T_A = Ar.T_tb(10);    % size: (2*10+1)*3 × (2*10+1)*3 = 63×63

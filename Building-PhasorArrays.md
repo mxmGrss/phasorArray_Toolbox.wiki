@@ -132,14 +132,14 @@ E = PhasorArray.empty;          % empty PhasorArray
 R = PhasorArray.random(3, 3, 5);
 % 3x3 real-valued random periodic matrix, h=5 → size 3x3x11
 
-R2 = PhasorArray.random(3, 3, 5, "time_structure", "symmetric");
-% Symmetric A(t)=A(t)^T
+R2 = PhasorArray.random(3, 3, 5, "symmetry", ["real" "symmetric"]);
+% Real symmetric A(t)=A(t)^T
 
-R3 = PhasorArray.random(3, 3, 5, "time_structure", "hermitian");
+R3 = PhasorArray.random(3, 3, 5, "symmetry", "hermitian");
 % Hermitian A(t)=A(t)^H
 ```
 
-Available `"time_structure"` options: `'real'` (default), `'symmetric'`, `'antisymmetric'`, `'sdp'`, `'hurwitz'`, `'hermitian'`, `'cmplx'`, `'retroHermitian'`.
+`"symmetry"` accepts any combination of the 14 names listed by `help phasorSymmetry` (default `"real"`; `[]` gives a full complex array). It constrains the structure, never the spectrum: for $A(t)$ positive definite use `PhasorArray.randomSPD`, for prescribed Floquet exponents `randomWithNPole` (§3.3).
 
 ### 3.3 Random with prescribed poles
 
@@ -169,8 +169,10 @@ As = PhasorArray.sym(2, 2, 3, "M", "isreal", true);
 ### 3.5 YALMIP sdpvar PhasorArrays
 
 ```matlab
-P = PhasorArray.ndsdpvar(4, 4, 5, "PhasorType", "symmetric", "real", true);
-% Creates an sdpvar-based PhasorArray suitable for LMI optimization
+P = PhasorArray.ndsdpvar(4, 4, 5);                        % real symmetric P(t), the default
+K = PhasorArray.ndsdpvar(2, 4, 5, "symmetry", "real");    % real, no symmetry
+% Creates sdpvar-based PhasorArrays suitable for LMI optimization;
+% see Interfacing-with-YALMIP for the symmetry names.
 ```
 
 ---

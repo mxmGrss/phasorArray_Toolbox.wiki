@@ -130,7 +130,7 @@ end
 Evaluates $A(t)$ over one or more periods and plots each element $A_{ij}(t)$.
 
 ```matlab
-Ar = PhasorArray.random(3, 3, 5, "time_structure", "cmplx");
+Ar = PhasorArray.random(3, 3, 5, "symmetry", []);
 plot(Ar, 2*pi);   % plots all 9 elements over one period T=2π
 ```
 
@@ -143,7 +143,7 @@ Plots the evolution in a Real–Imaginary–Time space. Useful for visualizing c
 ![3D Time-Domain Evaluation](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/time_domain3D_evaluation_Ar.svg?raw=true)
 
 ```matlab
-Ar = PhasorArray.random(3, 3, 5, "time_structure", "cmplx");
+Ar = PhasorArray.random(3, 3, 5, "symmetry", []);
 plot3D(Ar, 2*pi);
 ```
 
@@ -251,7 +251,7 @@ A surface plot of $|A_{ij,k}|$ where the axes are (row index or column index) ×
 
 ```matlab
 % Bar surface plot of a random 3x3 PhasorArray
-Ar = PhasorArray.random(3, 3, 5, "time_structure", "cmplx");
+Ar = PhasorArray.random(3, 3, 5, "symmetry", []);
 barsurf(Ar);
 ```
 

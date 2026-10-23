@@ -33,7 +33,10 @@ where the lifted time-derivative satisfies $\mathcal{T}(\dot S) = \dot{\mathcal{
 ### Template
 
 ```matlab
-
+% Note: a finite section T_tb(M,h) >= 0 is a necessary condition only; it does
+% not imply M(t) >= 0 for all t (TBLMI paper, corrected, Sec. V-A). For an exact
+% certificate impose M.gramConstraint(margin) on the symbols instead, as in
+% templates/Optimal-Control/periodic_riccati_lmi.m.
 
 %% ── Periodic LQR via Schur-Complement LMI ──────────────────────────────
 % dx/dt = A(t)x + B(t)u    with A(t), B(t) periodic of period T
@@ -54,8 +57,8 @@ Rl = PhasorArray(diag( 1*ones(nu,1)));   % control weight
 hP  = 10;           % harmonic order of the Lyapunov variable
 h   = 10;           % LMI truncation order
 
-Q_var = PhasorArray.ndsdpvar(nx, nx, hP, 'PhasorType', 'symmetric', 'real', true);
-Y     = PhasorArray.ndsdpvar(nu, nx, hP, 'PhasorType', 'full', 'real', true);
+Q_var = PhasorArray.ndsdpvar(nx, nx, hP);
+Y     = PhasorArray.ndsdpvar(nu, nx, hP, "symmetry","real");
 
 QT = Q_var.T_tb(h);
 N  = N_tb(A, h, T);
@@ -81,9 +84,9 @@ if sol.problem == 0
     K = K.reduce('reduceMethod', 'relative', 'reduceThreshold', 1e-4);
 
     % Verify closed-loop stability
-    figure; stem(K); sgtitle('Controller gain K(\theta)');
-    figure; plot(HmqNEig(A + B*K, h, T), 'o'); title('Closed-loop eigenvalues');
-    figure; lsim(A + B*K, 2, [], T);           title('Closed-loop response');
+    figure('Name','lqr_schur — Controller gain'); stem(K); sgtitle('Controller gain K(\theta)');
+    figure('Name','lqr_schur — Closed-loop eigenvalues'); plot(HmqNEig(A + B*K, h, T), 'o'); title('Closed-loop eigenvalues');
+    figure('Name','lqr_schur — Closed-loop response'); lsim(A + B*K, 2, [], T); title('Closed-loop response');
 else
     warning('LMI infeasible: %s', sol.info);
 end
@@ -100,8 +103,6 @@ by fixed-point iteration on the periodic Lyapunov equation, converging to the st
 ### Template
 
 ```matlab
-
-
 %% ── Periodic LQR via Iterative Riccati ──────────────────────────────────
 % dx/dt = A(t)x + B(t)u    with period T
 
@@ -118,16 +119,16 @@ R = PhasorArray(eye(nu));        % control weight
 K0 = [];                         % [] → DC LQR fallback (required when A is open-loop unstable)
 
 %% 1. Solve — automatic harmonic truncation growth
-[K, S, info_ric] = RicHarmonicKlein(A, B, Q, R, K0, T, ...
-    'maxIter', 100, 'residualThreshold', 1e-5, 'autoUpdateh', true);
+[K, S, info_ric] = hare(A, B, Q, R, "K0", K0, "T", T, ...
+    "maxIter", 100, "thresholdResidual", 1e-5, "autoUpdateh", true, "verbose", 2);
 
 %% 2. Inspect result
 fprintf('Final truncation order: h = %d\n', info_ric.h);
 fprintf('Gain K has %d harmonics\n', (size(K,3)-1)/2);
 
-figure; stem(K); sgtitle('Controller gain K(\theta)');
-figure; plot(HmqNEig(A - B*K, info_ric.h, T), 'o'); title('Closed-loop eigenvalues');
-figure; lsim(A - B*K, 2, [], T); title('Closed-loop response');
+figure('Name','lqr_riccati — Controller gain'); stem(K); sgtitle('Controller gain K(\theta)');
+figure('Name','lqr_riccati — Closed-loop eigenvalues'); plot(HmqNEig(A - B*K, info_ric.h, T), 'o'); title('Closed-loop eigenvalues');
+figure('Name','lqr_riccati — Closed-loop response'); lsim(A - B*K, 2, [], T); title('Closed-loop response');
 ```
 
 > [!TIP]
@@ -154,7 +155,10 @@ where $\mathcal{Q} = \mathcal{P}^{-1}$ and $\mathcal{Y} = \mathcal{K}\mathcal{Q}
 ### Template
 
 ```matlab
-
+% Note: a finite section T_tb(M,h) >= 0 is a necessary condition only; it does
+% not imply M(t) >= 0 for all t (TBLMI paper, corrected, Sec. V-A). For an exact
+% certificate impose M.gramConstraint(margin) on the symbols instead, as in
+% templates/Optimal-Control/periodic_riccati_lmi.m.
 
 %% ── H2 Synthesis (state-feedback form) ──────────────────────────────────
 % dx/dt = A(t)x + B_w(t)w + B_u(t)u
@@ -174,9 +178,9 @@ Dz = PhasorArray.random(nz, nu, ha);
 hP = 6;  h = 6;
 
 %% 1. Decision variables
-Q = PhasorArray.ndsdpvar(nx, nx, hP, 'PhasorType', 'symmetric', 'real', true);
-Y = PhasorArray.ndsdpvar(nu, nx, hP, 'PhasorType', 'full', 'real', true);
-Z = PhasorArray.ndsdpvar(nz, nz, hP, 'PhasorType', 'symmetric', 'real', true);
+Q = PhasorArray.ndsdpvar(nx, nx, hP);
+Y = PhasorArray.ndsdpvar(nu, nx, hP, "symmetry","real");
+Z = PhasorArray.ndsdpvar(nz, nz, hP);
 
 QT = Q.T_tb(h);
 YT = Y.T_tb(h);
@@ -210,9 +214,9 @@ if sol.problem == 0
     K = K.reduce('reduceMethod', 'relative', 'reduceThreshold', 1e-4);
 
     fprintf('Optimal H2 norm squared: %.6f\n', value(obj));
-    figure; stem(K); sgtitle('Controller gain K(\theta)');
-    figure; plot(HmqNEig(A + Bu*K, h, T), '*'); title('Closed-loop eig');
-    figure; lsim(A + Bu*K, 2, [], T);           title('Closed-loop response');
+    figure('Name','h2_lmi — Controller gain'); stem(K); sgtitle('Controller gain K(\theta)');
+    figure('Name','h2_lmi — Closed-loop eigenvalues'); plot(HmqNEig(A + Bu*K, h, T), '*'); title('Closed-loop eig');
+    figure('Name','h2_lmi — Closed-loop response'); lsim(A + Bu*K, 2, [], T); title('Closed-loop response');
 else
     warning('LMI infeasible: %s', sol.info);
 end

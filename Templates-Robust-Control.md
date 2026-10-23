@@ -28,7 +28,10 @@ $$\bigl(\mathcal{A}_0 + \omega_i \mathcal{A}_1\bigr)^H \mathcal{P} + \mathcal{P}
 ### Template
 
 ```matlab
-
+% Note: a finite section T_tb(M,h) >= 0 is a necessary condition only; it does
+% not imply M(t) >= 0 for all t (TBLMI paper, corrected, Sec. V-A). For an exact
+% certificate impose M.gramConstraint(margin) on the symbols instead, as in
+% templates/Optimal-Control/periodic_riccati_lmi.m.
 
 %% ── Polytopic Stability Test ────────────────────────────────────────────
 % Is there a common periodic Lyapunov function P(θ) > 0 for all ω ∈ [ω₁, ω₂]?
@@ -70,11 +73,11 @@ sol = optimize(constraints, [], sdpsettings('solver', 'mosek', 'verbose', 0));
 if sol.problem == 0
     fprintf('System is ROBUSTLY STABLE over [%.1f, %.1f] rad/s\n', omega_bornes);
     P_opt = sdpval(P);
-    figure; stem(P_opt); title('Common Lyapunov P(\theta)');    
-    figure; plot(HmqNEig(A0 + omega_bornes(1)*A1, hlmi, 2*pi/omega_bornes(1)), 'o'); legend('Eigenvalues at \omega_1');
+    figure('Name','polytopic_stability — Lyapunov P'); stem(P_opt); title('Common Lyapunov P(\theta)');
+    figure('Name','polytopic_stability — Eigenvalues'); plot(HmqNEig(A0 + omega_bornes(1)*A1, hlmi, 2*pi/omega_bornes(1)), 'o'); legend('Eigenvalues at \omega_1');
     hold on;plot(HmqNEig(A0 + omega_bornes(2)*A1, hlmi, 2*pi/omega_bornes(2)), 'o'); legend('Eigenvalues at \omega_2');
     hold off;
-    figure; lsim(A0 + omega_bornes(1)*A1, 2, [], 2*pi/omega_bornes(1)); title('Response at \omega_1');
+    figure('Name','polytopic_stability — Response'); lsim(A0 + omega_bornes(1)*A1, 2, [], 2*pi/omega_bornes(1)); title('Response at \omega_1');
     hold on;lsim(A0 + omega_bornes(2)*A1, 2, [], 2*pi/omega_bornes(2)); title('Response at \omega_2');
     hold off;
 else
@@ -105,7 +108,10 @@ $$\mathcal{A}_i \mathcal{P} + \mathcal{P} \mathcal{A}_i^H - \mathcal{B}_i \mathc
 ### Template
 
 ```matlab
-
+% Note: a finite section T_tb(M,h) >= 0 is a necessary condition only; it does
+% not imply M(t) >= 0 for all t (TBLMI paper, corrected, Sec. V-A). For an exact
+% certificate impose M.gramConstraint(margin) on the symbols instead, as in
+% templates/Optimal-Control/periodic_riccati_lmi.m.
 
 %% ── Polytopic LQR Synthesis (frequency-affine) ─────────────────────────
 %  ẋ = (A₀ + ω A₁ − ωN)X + (B₀ + ω B₁)U     ω ∈ [ωmin, ωmax]
@@ -126,7 +132,7 @@ Dw = PhasorArray(eye(nx));          % disturbance input
 hP = 10;  hlmi = 10;
 
 %% 1. Decision variables
-Y = PhasorArray.ndsdpvar(nu, nx, hP, 'PhasorType', 'full');
+Y = PhasorArray.ndsdpvar(nu, nx, hP, "symmetry","real");
 P = PhasorArray.ndsdpvar(nx, nx, hP);
 X = PhasorArray.ndsdpvar(nu, nu, hP);
 
@@ -169,14 +175,14 @@ sol = optimize(F, obj, sdpsettings('solver', 'mosek', 'verbose', 1));
 
 %% 6. Extract controller
 if sol.problem == 0
-    K = sdpval(Y) / sdpval(P);
+    K = -sdpval(Y) / sdpval(P);
     fprintf('Optimal γ = %.4e\n', value(gam));
 
-    figure; stem(K); sgtitle('K(\theta)');
+    figure('Name','polytopic_lqr — Controller gain'); stem(K); sgtitle('K(\theta)');
     T1 = 2*pi/omega_bornes(1);
     A_cl = A0 + omega_bornes(1)*A1 + (B0 + omega_bornes(1)*B1)*K;
-    figure; plot(HmqNEig(A_cl, hlmi, T1), 'o'); title('Closed-loop eig at \omega_1');
-    figure; lsim(A_cl, 2, [], T1); title('Closed-loop response at \omega_1');
+    figure('Name','polytopic_lqr — Closed-loop eigenvalues'); plot(HmqNEig(A_cl, 50, T1), 'o'); title('Closed-loop eig at \omega_1');
+    figure('Name','polytopic_lqr — Closed-loop response'); lsim(A_cl, 2, [], T1); title('Closed-loop response at \omega_1');
 end
 ```
 
@@ -201,7 +207,10 @@ $$\begin{bmatrix}\mathcal{W} & \mathcal{C}_i \mathcal{P} - \mathcal{D}_i \mathca
 ### Template
 
 ```matlab
-
+% Note: a finite section T_tb(M,h) >= 0 is a necessary condition only; it does
+% not imply M(t) >= 0 for all t (TBLMI paper, corrected, Sec. V-A). For an exact
+% certificate impose M.gramConstraint(margin) on the symbols instead, as in
+% templates/Optimal-Control/periodic_riccati_lmi.m.
 
 %% ── Polytopic H2 Synthesis ──────────────────────────────────────────────
 %  ẋ = [A]X + [B]U + Bw·w,    z = [C]X + [D]U
@@ -224,7 +233,7 @@ Bw = PhasorArray(eye(nx));
 hP = 10;  hlmi = 10;
 
 %% 1. Decision variables
-Y = PhasorArray.ndsdpvar(nu, nx, hP, 'PhasorType', 'full');
+Y = PhasorArray.ndsdpvar(nu, nx, hP, "symmetry","real");
 P = PhasorArray.ndsdpvar(nx, nx, hP);
 W = PhasorArray.ndsdpvar(ny, ny, hP);
 
@@ -263,14 +272,14 @@ sol   = optimize(F, gamma, sdpsettings('solver', 'mosek', 'verbose', 1));
 
 %% 5. Extract
 if sol.problem == 0
-    K = sdpval(Y) / sdpval(P);
+    K = -sdpval(Y) / sdpval(P);
     fprintf('Optimal H2 norm: %.4e\n', value(gamma));
 
-    figure; stem(K); sgtitle('Gain-scheduled K(\theta)');
+    figure('Name','polytopic_h2 — Controller gain'); stem(K); sgtitle('Gain-scheduled K(\theta)');
     T1 = 2*pi/omega_bornes(1);
     A_cl = A0 + omega_bornes(1)*A1 + (B0 + omega_bornes(1)*B1)*K;
-    figure; plot(HmqNEig(A_cl, hlmi, T1), 'o'); title('Closed-loop eig at \omega_1');
-    figure; lsim(A_cl, 2, [], T1); title('Closed-loop response at \omega_1');
+    figure('Name','polytopic_h2 — Closed-loop eigenvalues'); plot(HmqNEig(A_cl, 80, T1), 'o'); title('Closed-loop eig at \omega_1');
+    figure('Name','polytopic_h2 — Closed-loop response'); lsim(A_cl, 2, [], T1); title('Closed-loop response at \omega_1');
 end
 ```
 
@@ -295,7 +304,11 @@ $$\text{s.t.}\quad
 ### Template
 
 ```matlab
-```matlab
+% Note: a finite section T_tb(M,h) >= 0 is a necessary condition only; it does
+% not imply M(t) >= 0 for all t (TBLMI paper, corrected, Sec. V-A). For an exact
+% certificate impose M.gramConstraint(margin) on the symbols instead, as in
+% templates/Optimal-Control/periodic_riccati_lmi.m.
+
 %% ── H-infinity Analysis (Bounded Real Lemma) ───────────────────────────
 % Computes the H∞ norm (L2-gain) from disturbance w to output z
 % for a periodic system:  dx/dt = A(t)x + B_w(t)w
@@ -314,7 +327,7 @@ Dz = PhasorArray.random(nz, nw, ha);
 hP = 6;  h = 6;
 
 %% 1. Decision variables
-P   = PhasorArray.ndsdpvar(nx, nx, hP, 'PhasorType', 'symmetric', 'real', true);
+P   = PhasorArray.ndsdpvar(nx, nx, hP);
 gam = sdpvar(1, 1);
 
 PT = P.T_tb(h);
@@ -329,9 +342,9 @@ N  = N_tb(nx, h, T);
 % [      *          , -gam I,    Dz' ] < 0
 % [      *          ,    *  , -gam I ]
 
-AP   = (A' * P + P * A).T_tb(h);
+AP   = T_tb(A' * P + P * A,h);
 Pdot = N * PT - PT * N;
-PBw  = (P * Bw).T_tb(h);
+PBw  = T_tb(P * Bw,h);
 
 F11 = AP - Pdot;
 F12 = PBw;
@@ -354,8 +367,8 @@ if sol.problem == 0
     fprintf('Optimal H-infinity norm (γ): %.4f\n', gamma_opt);
     
     P_val = PhasorArray(value(P.value));
-    figure; plot(P_val); sgtitle('Lyapunov Matrix P(t)');
-    figure; plot(HmqNEig(A, h, T), '*'); title('Open-loop eigenvalues');
+    figure('Name','hinf_brl — Lyapunov P(t)'); plot(P_val); sgtitle('Lyapunov Matrix P(t)');
+    figure('Name','hinf_brl — Open-loop eigenvalues'); plot(HmqNEig(A, h, T), '*'); title('Open-loop eigenvalues');
 else
     warning('LMI infeasible: %s', sol.info);
 end
@@ -419,11 +432,13 @@ $\beta^*$ is found by **bisection**: double $\beta$ until infeasible, then binar
 ### Template
 
 ```matlab
-
+% Note: a finite section T_tb(M,h) >= 0 is a necessary condition only; it does
+% not imply M(t) >= 0 for all t (TBLMI paper, corrected, Sec. V-A). For an exact
+% certificate impose M.gramConstraint(margin) on the symbols instead, as in
+% templates/Optimal-Control/periodic_riccati_lmi.m.
 
 %% ── μ-Analysis via Bisection ────────────────────────────────────────────
 %  Multiplicative uncertainty: (1+δ)(A₀(θ) + ω A₁(θ)),  ω ∈ [ωmin, ωmax]
-
 rng(42)
 %% 0. Problem data (replace with your system)
 nx = 3;  ha = 4;
@@ -477,7 +492,7 @@ while true
     beta_hi = beta_hi * 2;  beta_cur = beta_hi;
 end
 
-fprintf('Robustness margin upper bound: (Î²upper = %.4f)\n', beta_hi);
+fprintf('Robustness margin upper bound: (βupper = %.4f)\n', beta_hi);
 
 % Bisect
 beta_star = 0;

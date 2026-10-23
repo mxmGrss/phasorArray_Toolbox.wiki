@@ -184,7 +184,7 @@ h_out = 10;
 C_TB = T_tb(Cout, h_out);   % Toeplitz-block form
 
 % Visualize sparsity — each T_k contributes only 2 non-zero diagonals
-figure; spy(C_TB); title('Sparsity of \mathcal{C} = \mathcal{T}(C)');
+figure('Name','acdc — Sparsity C_TB'); spy(C_TB); title('Sparsity of \mathcal{C} = \mathcal{T}(C)');
 ```
 
 > [!NOTE]
@@ -215,27 +215,34 @@ The three phases are related by the phase-shift operator: $`X_b = \mathcal{S}_{-
 
 ```matlab
 %% 3a. Compute dq equilibrium from steady-state equations
-%   In steady-state dq:  0 = -rg*idq - Lg*R*ω*idq - ddq*Vdc - edq
-%                         0 = (3/2)*ddq'*idq - iload
+%   In steady-state dq (Amplitude Invariant Park):
+%     0 = -rg*id + Lg*w*iq - dd*Vdc - ed
+%     0 = -rg*iq - Lg*w*id - dq*Vdc - eq
+%     0 = (3/2)*(dd*id + dq*iq) - iload
 
 Vdc_e = param.Vdc_ref;
 iload_n = Vdc_e / param.Rload;    % nominal load current [A]
 
-% Grid voltage in dq: e_d = -sqrt(3)*Erms, e_q = 0
-%   (depends on convention; here e_a = -sqrt(2)*Erms*cos(ωt))
-e_d = -sqrt(3) * param.Erms;
+% Grid voltage in dq (Amplitude Invariant): e_d = -E_m, e_q = 0
+%   (depends on convention; e_a = -sqrt(2)*Erms*cos(ωt))
+E_m = sqrt(2) * param.Erms;
+e_d = -E_m;
 e_q = 0;
 
 % Impose i_q = 0 → power factor = 1
 i_q = 0;
 
-% From DC bus: (3/2)*(d_d*i_d + d_q*i_q) = iload_n
-% From current d-axis: 0 = -rg*i_d + Lg*ω*i_q - d_d*Vdc - e_d
-% From current q-axis: 0 = -rg*i_q - Lg*ω*i_d - d_q*Vdc - e_q
+% Solve for i_d exactly from power balance:
+%   rg*id^2 + ed*id + (2/3)*Vdc_e*iload_n = 0
+a_c = param.rg;
+b_c = e_d;
+c_c = (2/3) * Vdc_e * iload_n;
+disc = b_c^2 - 4*a_c*c_c;
 
-% Solve for i_d from power balance: P_ac = P_dc
-%   (3/2)*e_d*i_d = Vdc * iload_n  (lossless approx, then refine)
-i_d = (2/3) * Vdc_e * iload_n / e_d;
+if disc < 0, error('No physical steady-state solution (load too high).'); end
+id_sols = (-b_c + [-1, 1]*sqrt(disc)) / (2*a_c);
+[~, idx] = min(abs(id_sols)); % Select normal operation root (lowest current)
+i_d = id_sols(idx);
 
 % Duty cycles from current equations
 d_d = (-param.rg * i_d + param.Lg * param.omega * i_q - e_d) / Vdc_e;
@@ -245,11 +252,10 @@ fprintf('Equilibrium: i_d=%.3f A, i_q=%.3f A, d_d=%.4f, d_q=%.4f\n', ...
     i_d, i_q, d_d, d_q);
 
 %% 3b. Build harmonic setpoint (PhasorArrays)
-%  Relation:  I_{a,1} = (1/sqrt(6))*(i_d - j*i_q)
-%             D_{a,1} = (1/sqrt(6))*(d_d - j*d_q)
+%  Relation (Amplitude Invariant):  X_{a,1} = (x_d + j*x_q)/2
 
 % Phase-a current setpoint
-Ia_e = ScalarPhasorArray([0, (i_d - 1i*i_q)/sqrt(6)], 'isreal', true);
+Ia_e = ScalarPhasorArray([0, (i_d + 1i*i_q)/2], 'isreal', true);
 I_abc_e = Ia_e.PhaseShift([0; -2*pi/3; 2*pi/3]);
 
 % DC voltage setpoint (constant)
@@ -259,7 +265,7 @@ Vdc_e_pa = PhasorArray(Vdc_e);   % scalar, only 0th phasor
 Xe = [I_abc_e; Vdc_e_pa];       % 4×1 PhasorArray
 
 % Phase-a duty cycle setpoint
-Da_e = ScalarPhasorArray([0.5, (d_d - 1i*d_q)/sqrt(6)], 'isreal', true);
+Da_e = ScalarPhasorArray([0.5, (d_d + 1i*d_q)/2], 'isreal', true);
 D_abc_e = Da_e.PhaseShift([0; -2*pi/3; 2*pi/3]);
 De = D_abc_e;                    % 3×1 PhasorArray
 
@@ -311,11 +317,12 @@ Q = PhasorArray(blkdiag(eye(3), alpha));
 %% 4c. Solve harmonic Lyapunov equation
 h_solve = 10;              % truncation order for solving
 
-P = Lyap_Harmonique(A_err, Q, h_solve, T);
+P = lyap(A_err, Q, "h", h_solve, "T", T);
 
 % Inspect harmonic content of P
-stem(P);   sgtitle('Lyapunov matrix P — harmonic content');
-plot(P);   sgtitle('Lyapunov matrix P(t)');
+
+figure('Name','acdc — Lyapunov P harmonics'); stem(P);   sgtitle('Lyapunov matrix P — harmonic content');
+figure('Name','acdc — Lyapunov P(t)'); plot(P);   sgtitle('Lyapunov matrix P(t)');
 ```
 
 ```matlab
@@ -323,8 +330,8 @@ plot(P);   sgtitle('Lyapunov matrix P(t)');
 %   H1 = (1/50) / sigma_max( G(X^e) ^H P )
 %   where G(X^e) is the bilinear coupling evaluated at the setpoint
 
-G_Xe = [C33/param.Lg * Vdc_e_pa * PhasorArray(eye(3));
-        I_abc_e' / param.C];      % 4×3 PhasorArray
+G_Xe = [-Vdc_e_pa * PhasorArray(C33/param.Lg);
+         I_abc_e' / param.C];     % 4×3 PhasorArray
 
 % Compute Toeplitz and extract max singular value
 GP_tb = T_tb(G_Xe' * P, h_solve);
@@ -374,19 +381,19 @@ L_pa = PhasorArray(L_full);   % 7×7 PhasorArray (constant)
 
 %% 5c. Solve harmonic Sylvester equation  (O = 0)
 %   -N M - M (A + A(D^e) - N) + L C = 0
-%   ⟹ Sylv_harmonique(O=0, A_err, L*C, h, T)
+%   ⟹ lyap(O=0, A_err, L*C, "h", h, "T", T)   (Sylvester mode)
 
 O_pa = PhasorArray(zeros(nz));   % O = 0: no oscillator!
 
-M = Sylv_harmonique(O_pa, A_err, L_pa * Cout, h_solve, T);
+M = lyap(O_pa, A_err, L_pa * Cout, "h", h_solve, "T", T);
 
 % Inspect M
-stem(M);   sgtitle('Forwarding matrix M — harmonic content (O=0)');
-plot(M);   sgtitle('M(t) — time domain');
+figure('Name','acdc — Forwarding M harmonics'); stem(M);   sgtitle('Forwarding matrix M — harmonic content (O=0)');
+figure('Name','acdc — Forwarding M(t)'); plot(M);   sgtitle('M(t) — time domain');
 
 %% 5d. Tune H2 (forwarding aggressiveness)
 %   H2 = β * blkdiag(1, 0.1, I_2, I_2)
-GM_tb = T_tb(G_Xe' * M' * M, h_solve);
+GM_tb = T_tb(G_Xe' * (M' * M), h_solve);
 sigma_max_GM = max(svd(full(GM_tb)));
 beta = (1/H1) * (1/50) / sigma_max_GM;
 
@@ -418,8 +425,8 @@ The periodic matrices $P(t)$ and $M(t)$ are reconstructed from their truncated F
 
 ```matlab
 %% 6b. Simulation setup
-T_sim = 0.3;                          % simulation time [s]
-t_sim = linspace(0, T_sim, 50000);    % 50 kHz sampling
+T_sim = 10*T;                          % simulation time [s]
+t_sim = linspace(0, T_sim, 50*4000);    % 4 kHz sampling
 
 % Initial condition: diode rectifier equilibrium (uncontrolled)
 % Start from approximate values (can be refined)
@@ -428,10 +435,10 @@ z0 = zeros(nz, 1);                    % integrator states (7×1)
 
 %% 6c. ODE integration (time-domain controller)
 odefun = @(t, xz) acdc_dynamics(t, xz, param, ...
-    P_reduced, M_reduced, H1, H2, L_full, ...
+    P_reduced, M_reduced, PhasorArray(H1), -H2*0.1, L_full, ...
     Xe, De, Cout, C33, E_abc);
 
-[t_out, xz_out] = ode45(odefun, t_sim, [x0; z0]);
+[t_out, xz_out] = ode15s(odefun, [0 T_sim], [x0; z0]);
 
 x_out = xz_out(:, 1:4);       % states: [i_a, i_b, i_c, v_dc]
 z_out = xz_out(:, 5:4+nz);    % integrator states
@@ -439,7 +446,7 @@ z_out = xz_out(:, 5:4+nz);    % integrator states
 
 ```matlab
 %% 6d. Plot results
-figure;
+figure('Name','acdc — Closed-loop simulation');
 subplot(3,1,1);
 plot(t_out, x_out(:,1), t_out, x_out(:,2), t_out, x_out(:,3));
 ylabel('Current [A]'); legend('i_a', 'i_b', 'i_c');
@@ -467,34 +474,36 @@ function dxz = acdc_dynamics(t, xz, param, P, M, H1, H2, ...
     theta = param.omega * t;
     
     % Evaluate periodic setpoints at current θ
-    xe = evaluate(Xe, theta);
-    de = evaluate(De, theta);
+    xe = real(evalp(Xe, theta));
+    de = real(evalp(De, theta));
     xbar = x - xe;
     
     % Evaluate periodic gains at current θ
-    Pt = evaluate(P, theta);
-    Mt = evaluate(M, theta);
-    Ct = evaluate(Cout, theta);
+    Pt = real(evalp(P, theta));
+    Mt = real(evalp(M, theta));
+    Ct = real(evalp(Cout, theta));
+    H1t = real(evalp(H1, theta));
+    H2t = real(evalp(H2, theta));
     
     % Grid voltage
-    e_abc = evaluate(E_abc, theta);
+    e_abc = real(evalp(E_abc, theta));
     
     % Bilinear coupling G(x)^T
     vdc = x(4);
     i_abc = x(1:3);
-    Gx_T = [C33' * vdc / param.Lg,  i_abc / param.C]';   % 3×4
+    Gx_T = [-C33' * vdc / param.Lg,  i_abc / param.C]';   % 3×4
     
     % Forwarding control law
     w = z - Mt * xbar;
-    feedback = Pt * xbar - Mt' * H2 * w;
-    d = de - H1 * Gx_T' * feedback;
+    feedback = Pt * xbar - Mt' * H2t * w;
+    d = de - H1t * Gx_T' * feedback;
     
     % Saturate duty cycles to [0, 1]
     d = max(0, min(1, d));
     
     % State dynamics: dx = Ax + A(d)x + Bv
     di_abc = (-param.rg * i_abc - C33 * d * vdc - e_abc) / param.Lg;
-    dvdc   = (d' * i_abc - vdc/param.Rload) / param.C;
+    dvdc   = (d' * i_abc - vdc/param.Rload-4*(theta>3*2*pi)) / param.C;
     
     % Integrator dynamics: dz = L * C(t) * xbar   (O = 0)
     dz = L * Ct * xbar;

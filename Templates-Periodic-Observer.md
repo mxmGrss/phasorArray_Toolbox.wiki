@@ -44,7 +44,10 @@ identical to the Kalman gain of §2 (the trace objective is a proxy).
 ### Template
 
 ```matlab
-
+% Note: a finite section T_tb(M,h) >= 0 is a necessary condition only; it does
+% not imply M(t) >= 0 for all t (TBLMI paper, corrected, Sec. V-A). For an exact
+% certificate impose M.gramConstraint(margin) on the symbols instead, as in
+% templates/Optimal-Control/periodic_riccati_lmi.m.
 
 %% ── Periodic Kalman Filter (Schur LMI — dual of LQR) ───────────────────
 %  ẋ = A(t)x + B(t)u + w       (process noise w, covariance W)
@@ -66,10 +69,10 @@ V = PhasorArray(eye(ny));          % measurement noise
 hP  = 10;
 h   = 10;
 
-% Q is the state covariance matrix (symmetric, nx x nx)
-Q_var = PhasorArray.ndsdpvar(nx, nx, hP, 'PhasorType', 'symmetric', 'real', true);
+% Q is the information matrix (inverse error covariance, symmetric, nx x nx)
+Q_var = PhasorArray.ndsdpvar(nx, nx, hP);
 % Z = Q L — note: Z is nx × ny because L is nx × ny
-Z     = PhasorArray.ndsdpvar(nx, ny, hP, 'PhasorType', 'full', 'real', true);
+Z     = PhasorArray.ndsdpvar(nx, ny, hP, "symmetry","real");
 
 QT = Q_var.T_tb(h);
 N  = N_tb(A, h, T);
@@ -102,9 +105,9 @@ if sol.problem == 0
     L = L.reduce('reduceMethod', 'relative', 'reduceThreshold', 1e-4);
 
     % Check observer poles
-    figure; plot(HmqNEig(A - L*C, h, T), 'o'); title('Observer eigenvalues');
-    figure; stem(L); sgtitle('Observer gain L(\theta)');
-    figure; lsim(A - L*C, 2, [], T); title('Observer error dynamics');
+    figure('Name','kalman_lmi — Observer eigenvalues'); plot(HmqNEig(A - L*C, h, T), 'o'); title('Observer eigenvalues');
+    figure('Name','kalman_lmi — Observer gain'); stem(L); sgtitle('Observer gain L(\theta)');
+    figure('Name','kalman_lmi — Error dynamics'); lsim(A - L*C, 2, [], T); title('Observer error dynamics');
 else
     warning('Observer LMI infeasible: %s', sol.info);
 end
@@ -175,8 +178,6 @@ the anticausal problem of the warning above. In solver terms,
 ### Template
 
 ```matlab
-
-
 %% ── Periodic Observer via Iterative Riccati ─────────────────────────────
 %  ẋ = A(t)x + w,    y = C(t)x + v
 
@@ -191,31 +192,29 @@ C = (PhasorArray.random(ny, nx, ha));
 W = PhasorArray(0.1 * eye(nx));    % process noise covariance
 V = PhasorArray(eye(ny));          % measurement noise covariance
 
-%% 1. Dual Riccati: solve on (A', C', W, V) with the FORWARD direction
+%% 1. Dual Riccati: solve on (A', C', W, V)
 %  A_dual = A'   (transpose of A)
 %  B_dual = C'   (transpose of C)
 %  Q_dual = W    (process noise = "state weight" in dual)
 %  R_dual = V    (measurement noise = "control weight" in dual)
-%  direction='forward' carries the causality (see theory note above)
 L0 = PhasorArray(zeros(ny, nx));   % initial dual gain (ny × nx)
 
-[L_dual, Sigma, info_ric] = RicHarmonicKlein(A.', C.', W, V, L0, T, ...
-    'direction', 'forward', ...
-    'maxIter', 100, 'thresholdResidual', 1e-6, 'autoUpdateh', true);
+[L_dual, Sigma, info_ric] = hare(A.', C.', W, V, "K0", L0, "T", T, ...
+    "maxIter", 100, "thresholdResidual", 1e-3, "autoUpdateh", true);
 
 %% 2. Observer gain: L = Σ C' V⁻¹
-%  RicHarmonicKlein returns K = R⁻¹B'S in the control sense, which
-%  corresponds to L' = V⁻¹ C Σ in the observer sense: L = L_dual.'
+%  Note: hare returns K = R⁻¹B'S in the control sense
+%        which corresponds to L' = V⁻¹ C Σ in the observer sense.
+%  So L = L_dual' if viewing through duality.
 L = L_dual.';
 
 %% 3. Verify observer poles
-htrunc = info_ric.h;   % final truncation order used by RicHarmonicKlein
-fprintf('Observer truncation order: h = %d\n', htrunc);
-figure; plot(HmqNEig(A - L*C, htrunc, T), 'o'); title('Observer eigenvalues');
-figure; stem(L); sgtitle('Observer gain L(\theta)');
+fprintf('Observer truncation order: h = %d\n', info_ric.h);
+figure('Name','observer_riccati — Observer eigenvalues'); plot(HmqNEig(A - L*C, info_ric.h, T), 'o'); title('Observer eigenvalues');
+figure('Name','observer_riccati — Observer gain'); stem(L); sgtitle('Observer gain L(\theta)');
 
 %% 4. Simulate estimation error dynamics
-figure; lsim(A - L*C, 2, [], T); title('Observer error dynamics');
+figure('Name','observer_riccati — Error dynamics'); lsim(A - L*C, 2, [], T); title('Observer error dynamics');
 ```
 
 > [!TIP]
@@ -286,7 +285,10 @@ The observer gain follows as $L = P C^\top V^{-1}$.
 ### Template
 
 ```matlab
-
+% Note: a finite section T_tb(M,h) >= 0 is a necessary condition only; it does
+% not imply M(t) >= 0 for all t (TBLMI paper, corrected, Sec. V-A). For an exact
+% certificate impose M.gramConstraint(margin) on the symbols instead, as in
+% templates/Optimal-Control/periodic_riccati_lmi.m.
 
 %% ── H₂ Observer (Periodic Kalman Filter) ────────────────────────────────
 %  dx/dt = A(t)x + w,    y = C(t)x + v,    e = x - x̂
@@ -308,16 +310,24 @@ hP = 6;  h = 6;
 
 %% 1. Decision variables 
 % Find P(t) minimizing trace(P) subject to Riccati inequality
-P  = PhasorArray.ndsdpvar(nx, nx, hP, 'PhasorType', 'symmetric', 'real', true);
+P  = PhasorArray.ndsdpvar(nx, nx, hP);
 
 PT = P.T_tb(h);
 N  = N_tb(nx, h, T);
 
-%% 2. Subsolution LMI  (Schur form of dP/dt <= F(P))
-% F(P) = A P + P A' + W - P C' V^-1 C P   (Riccati RHS)
-% dP/dt <= F(P)  <=>  [AP + PA' + W - dP/dt,  PC']  >= 0
-%                     [         CP           ,   V ]
-% Maximising tr(P_0) over the feasible set recovers P = Sigma (Kalman cov.).
+%% 2. Periodic Riccati LMI for observer (subsolution from below)
+% The Kalman covariance Sigma satisfies dSigma/dt = F(Sigma) where
+%   F(P) = A P + P A' + W - P C' V^-1 C P.
+%
+% Any P satisfying the SUBSOLUTION condition dP/dt <= F(P) is a lower bound
+% on the covariance (P(t) <= Sigma(t) by comparison).  The MAXIMUM P in the
+% feasible set equals Sigma itself.
+%
+% Schur form of dP/dt <= F(P):
+%   [A P + P A' + W - dP/dt,  P C']  >= 0
+%   [         C P           ,   V  ]
+%
+% Objective: MAXIMIZE trace(P_0), i.e., minimize -trace(P_0).
 
 AP   = T_tb((A * P + P * A'), h);
 Pdot = N * PT - PT * N;              % T(dP/dt) = N*T(P) - T(P)*N
@@ -333,7 +343,7 @@ F = [ PT >= 0 ];
 F = [ F, LMI_tb >= 0 ];
 
 %% 4. Solve
-% MAXIMISE tr(P_0): the maximum subsolution is P = Sigma (Kalman covariance).
+% Maximize Trace(P_0) — the maximum subsolution is P = Sigma (Kalman covariance).
 obj = -trace(P{:,:,0});
 sol = optimize(F, obj, sdpsettings('solver', 'mosek', 'verbose', 1));
 
@@ -345,10 +355,11 @@ if sol.problem == 0
     L  = (PP * C.') / V;
     L = L.reduce('reduceMethod', 'relative', 'reduceThreshold', 1e-4);
 
-    fprintf('Observer variance (Trace P): %.6f\n', value(obj));
-    figure; stem(L); sgtitle('Observer gain L(\theta)');
-    figure; plot(HmqNEig(A - L*C, h, T), 'o'); title('H₂-optimal observer eig');
-    figure; lsim(A - L*C, 4, [], T);           title('Observer error dynamics');
+    % obj is -trace(P_0) because the solver minimises; report the trace itself.
+    fprintf('Observer covariance (trace P_0): %.6f\n', -value(obj));
+    figure('Name','h2_observer_lmi — Observer gain'); stem(L); sgtitle('Observer gain L(\theta)');
+    figure('Name','h2_observer_lmi — Observer eigenvalues'); plot(HmqNEig(A - L*C, h, T), 'o'); title('H₂-optimal observer eig');
+    figure('Name','h2_observer_lmi — Error dynamics'); lsim(A - L*C, 4, [], T); title('Observer error dynamics');
 else
     warning('H₂ observer LMI infeasible: %s', sol.info);
 end

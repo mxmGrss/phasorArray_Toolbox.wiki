@@ -52,7 +52,7 @@ Helper methods for common matrices, extended for harmonics.
 **Example:**
 ```matlab
 % Create a 3x3 random symmetric periodic matrix with 5 harmonics
-R = PhasorArray.random(3, 3, 5, "time_structure", "symmetric");
+R = PhasorArray.random(3, 3, 5, "symmetry", ["real" "symmetric"]);
 ```
 
 #### Symbolic Creation
@@ -261,12 +261,13 @@ Creates a `PhasorArray` where coefficients are `sdpvar` objects.
 **Syntax**: `P = PhasorArray.ndsdpvar(n, n, h, [options])`
 
 **Options**:
-*   `"PhasorType"`: `"symmetric"` (default), `"full"`, `"hermitian"`, etc.
-*   `"real"`: `true` (default). Enforces conjugate symmetry for real-valued $P(t)$.
+*   `"symmetry"`: string array of time-domain symmetries of $P(t)$, default `["real" "symmetric"]` (the Lyapunov variable). `"real"` alone gives a real matrix with no symmetry, `[]` a full complex one, `"hermitian"` a pointwise Hermitian $P(t) = P(t)^H$. The 14 names are listed by `help phasorSymmetry`; the second output reports the properties the variable satisfies.
 
 **Example**:
 ```matlab
-% Define a Lyapunov candidate P(t) > 0
-P = PhasorArray.ndsdpvar(2, 2, 3, "PhasorType", "symmetric");
-F = [ P.T_tb(3) >= 0 ]; 
+% Define a Lyapunov candidate P(t) >= 1e-3*I for all t
+P = PhasorArray.ndsdpvar(2, 2, 3);
+F = P.gramConstraint(1e-3, "real");
 ```
+
+`gramConstraint` imposes the inequality for every $t$ exactly; a finite section `P.T_tb(h) >= 0` is only a necessary condition. See [Interfacing with YALMIP](Interfacing-with-YALMIP).
