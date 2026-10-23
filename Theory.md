@@ -195,3 +195,48 @@ $$ x(t) = \sum_{k=-\infty}^{+\infty} X_k(t) e^{j k \omega t} + \frac{T}{2} \dot{
 
 The toolbox handles these transformations transparently.
 
+---
+
+## 5. Solving PDLMIs via the Fejér–Riesz Theorem
+
+### From TBLMI to a pointwise inequality
+
+A periodic differential LMI (PDLMI) such as $\dot P + A^\top P + PA \prec 0$ has, in the harmonic domain, the form of a Toeplitz-block LMI (TBLMI) $\mathcal{L}(\mathcal{P}) \preceq -\epsilon I$ on $\ell^2$, with $\mathcal{P} = \mathcal{T}(P)$. The TBLMI holds if and only if its symbol satisfies the same inequality for almost every $t$ [1, Ths. 7 and 9], so the infinite-dimensional problem is the pointwise inequality
+
+$$ M(t) = -L\big(P(t), \dot P(t)\big) - \epsilon I \succeq 0 \quad \forall t . $$
+
+When the data and the unknown are trigonometric polynomials, $M$ is a Hermitian matrix trigonometric polynomial of degree $d$, $M(t) = \sum_{|k|\le d} M_k e^{jkt}$ with $M_{-k} = M_k^H$, and its coefficients are affine in those of $P$, computed exactly by convolution.
+
+### Hermitian Gram form
+
+Let $V_d(t) = \mathrm{col}(I_m, e^{jt} I_m, \dots, e^{jdt} I_m)$. The following are equivalent [1, Th. 8], [2], [3], [4]:
+
+1. $M(t) \succeq 0$ for all $t$;
+2. there exists a Hermitian $G \succeq 0$ of order $m(d+1)$, partitioned in $m \times m$ blocks $G_{a,b}$, such that
+$$ M(t) = V_d(t)^H\, G\, V_d(t), \qquad \text{i.e.} \qquad \sum_{a=0}^{d-k} G_{a,\,a+k} = M_k, \quad k = 0,\dots,d ; $$
+3. $M(t) = H(t)^H H(t)$ for a matrix polynomial $H$ of degree at most $d$.
+
+The equivalence 1 ⟺ 3 is the matrix Fejér–Riesz theorem [2], [3]. Item 2 is its Gram (trace) parameterization, standard for nonnegative trigonometric polynomials [4]: writing $H = C V_d$ gives $G = C^H C$. Item 2 is a finite LMI in $G$ and in the coefficients of $P$, with no truncation order: its size is set by the degree $d$.
+
+### Real symmetric case: real Gram matrix
+
+When $M(t)$ is real symmetric for all $t$ (real data), the same certificate holds with a **real** symmetric Gram matrix $\Gamma \succeq 0$ of order $m(d+1)$ [1, Prop. 3]:
+
+$$ M(t) = \Psi_d(t)^\top\, \Gamma\, \Psi_d(t), \qquad \Psi_d(t) = \mathrm{col}\big(\psi_0 I_m,\ \sqrt2\cos(\nu_1 t) I_m,\ \sqrt2 \sin(\nu_1 t) I_m,\ \dots\big), $$
+
+with $\psi_0 = 1$ and integer frequencies $\nu_\ell = \ell$, $\ell = 1,\dots,d/2$, when $d$ is even, and no constant term and half-integer frequencies $\nu_\ell = \ell - \tfrac12$, $\ell = 1,\dots,\tfrac{d+1}{2}$, when $d$ is odd. Writing $H = (A + jB)\Psi_d$ gives $\Gamma = A^\top A + B^\top B = \mathrm{Re}(C^H C)$. The real form is the matrix version of the scalar results of Dumitrescu [4, Ths. 2.25 and 2.27, basis (2.82)]; the off-diagonal blocks coupling the cosine and sine terms are required, since $M(-t) \neq M(t)$ in general. The Hermitian $G$ is handed to a real SDP solver as a cone of order $2m(d+1)$; $\Gamma$ describes the same set of polynomials with a cone of order $m(d+1)$.
+
+### Sections versus certificates
+
+The dual of the Gram program is a moment problem whose multipliers form a positive semidefinite Toeplitz matrix [4, Th. 2.14], i.e. a finite section of the Toeplitz operator of a positive measure. The finite section $\mathcal{T}_r(M) \succeq 0$, on the other hand, only tests the averages $\frac1T\int_0^T x(t)^H M(t) x(t)\,dt$ over trigonometric polynomials $x$ of degree $r$: it is a necessary condition for every $r$, never a sufficient one [1, Sec. V-A].
+
+A numerical solution is validated a posteriori [1, Prop. 4]: if $G \succeq -\eta I$ and $E = M - V_d^H G V_d$ is the coefficient defect left by the solver, then $M(t) \succeq \big(-(d+1)\eta - \sum_k \|E_k\|\big) I$ for all $t$.
+
+In the toolbox, item 2 is `M.gramConstraint(margin)`, the real form `M.gramConstraint(margin, "real")`, and the validation `checkGramCertificate`; see [Interfacing with YALMIP](Interfacing-with-YALMIP).
+
+### References
+
+1. F. Vernerey, P. Riedinger, J. Daafouz, *A TBLMI framework for harmonic robust control*, IEEE TAC, 2025; corrected version, HAL/arXiv. Theorems 7–9, Propositions 3–4.
+2. M. Rosenblum, J. Rovnyak, *Hardy Classes and Operator Theory*, Oxford University Press, 1985.
+3. M. A. Dritschel, J. Rovnyak, "The operator Fejér–Riesz theorem," in *A Glimpse at Hilbert Space Operators*, Oper. Theory Adv. Appl. 207, Birkhäuser, 2010, pp. 223–254.
+4. B. Dumitrescu, *Positive Trigonometric Polynomials and Signal Processing Applications*, 2nd ed., Springer, Cham, 2017.
