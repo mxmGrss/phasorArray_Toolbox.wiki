@@ -15,13 +15,17 @@ $$ X_k(t) = \frac{1}{T} \int_{t-T}^t x(\tau) e^{-j k \omega \tau} d\tau, \quad k
 where $\omega = \frac{2\pi}{T}$. Each component $X_k(t)$ is called the **$k$-th phasor**.
 
 ### The Space $\mathcal{H}$
-A fundamental result involves characterizing the image space of this transformation. We define the space $\mathcal{H}$ as the set of absolutely continuous functions $X \in C^a(\mathbb{R}, \ell^2(\mathbb{C}^n))$ satisfying:
+The image of this transformation is characterised componentwise. The sliding Fourier decomposition of $x \in L^2_{loc}$ is continuous with values in $\ell^2$, and each phasor $X_k$ is locally absolutely continuous; the sequence $X$ itself is in general **not** absolutely continuous in $\ell^2$ (only when $x$ is $T$-periodic). The harmonic space is therefore
 
-$$ \dot{X}_k(t) = \dot{X}_0(t) e^{-j k \omega t} \quad \text{a.e.} $$
+$$ \mathcal{H} = \left\{ X \in C^0(\mathbb{R}, \ell^2(\mathbb{C}^n)) \;:\; \forall k \in \mathbb{Z},\; X_k \in AC_{loc}(\mathbb{R}, \mathbb{C}^n),\;\; \dot{X}_k(t) = \dot{X}_0(t) e^{-j k \omega t} \ \text{a.e.} \right\}. $$
 
-> **Theorem (Coincidence)**: There is a **one-to-one correspondence** (bijection) between the time-domain space $L^2_{loc}$ and the harmonic coefficient space $\mathcal{H}$.
+> **Theorem (Coincidence)**: A sequence $X \in C^0(\mathbb{R}, \ell^2(\mathbb{C}^n))$ is the sliding Fourier decomposition of some $x \in L^2_{loc}(\mathbb{R}, \mathbb{C}^n)$ if and only if $X \in \mathcal{H}$. The map $x \mapsto X$ is then a bijection between $L^2_{loc}$ and $\mathcal{H}$.
 >
 > *Implication*: Designing a control law in the harmonic domain $\mathcal{H}$ guarantees that a valid time-domain controller exists.
+
+For a linear system $\dot x = A(t)x$, the harmonic model $\dot X = (\mathcal{A} - \mathcal{N})X$ holds componentwise, equivalently in the weak sense in $h^{-1}$, and $X = \mathcal{F}(x)$ is a **mild** solution: $X(t) = e^{(t-t_0)(\mathcal{A}-\mathcal{N})} X(t_0)$ in $\ell^2$. It is a classical solution in $\ell^2$ only at equilibria, because $\dot X$ belongs to $\ell^\infty$ but in general not to $\ell^2$.
+
+> **Reference for this section**: N. Blin, P. Riedinger, J. Daafouz, L. Grimaud, P. Feyel, *"Necessary and sufficient conditions for harmonic control in continuous time,"* IEEE TAC, 2021; corrected version deposited on HAL/arXiv, which restates the functional setting above.
 
 ---
 
