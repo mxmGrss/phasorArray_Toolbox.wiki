@@ -1,61 +1,36 @@
 # Examples
 
-For short control-design workflows with their models, commands and expected results, see [Worked Control Examples](Paper-Examples). References to Riedinger, Vernerey and Blin are provided for further reading.
+Start with [Getting Started](Getting-Started) to build a periodic model and simulate its response. The examples below are in the toolbox's `Exemples/` folder.
 
-The toolbox comes with several examples in the `Exemples/` folder to help you get started.
+## Signals and systems
 
-## 1. Basics & Arithmetic
+| Task | MATLAB script |
+|---|---|
+| Construct Fourier signals, perform arithmetic and plot harmonics | [BasicToolbox.m](https://github.com/mxmGrss/phasorArray_Toolbox/blob/dev/Exemples/BasicToolbox.m) |
+| Define a periodic state-space model and simulate its response | [Periodic_State_space_example.m](https://github.com/mxmGrss/phasorArray_Toolbox/blob/dev/Exemples/Periodic_State_space_example.m) |
+| Explore stability regions of the Mathieu equation | [MathieuEquation_Tutorial.m](https://github.com/mxmGrss/phasorArray_Toolbox/blob/dev/Exemples/MathieuEquation_Tutorial.m) |
+| Compare Mathieu stability diagrams and trajectories | [MathieuEquation_Report.m](https://github.com/mxmGrss/phasorArray_Toolbox/blob/dev/Exemples/MathieuEquation_Report.m) |
 
-**File:** `Exemples/BasicToolbox.m`
+## Feedback design
 
-This script covers the fundamentals of the **PhasorArray** class:
+[Periodic analysis and control examples](Paper-Examples) gives the models, code and expected results for:
 
-- Creating periodic signals and matrices.
-- Performing arithmetic operations ($+, -, *, inv$).
-- Visualizing harmonics with `stem()` and `plot()`.
-- Time-domain reconstruction.
+- Periodic Lyapunov and Riccati equations.
+- Floquet exponent assignment.
+- LQR and H-infinity synthesis with Gram constraints.
+- Rectifier operating-point computation and startup simulation.
+- Variable-speed motor modeling.
 
-## 2. Periodic State-Space Modeling
+For a first optimization problem, follow [YALMIP and Gram certificates](Interfacing-with-YALMIP). The [script guide](https://github.com/mxmGrss/phasorArray_Toolbox/blob/dev/Exemples/Papers/README.md) lists the dependencies for each control example.
 
-**File:** `Exemples/Periodic_State_space_example.m`
+[Exemple_Toolbox_LMI.m](https://github.com/mxmGrss/phasorArray_Toolbox/blob/dev/Exemples/Exemple_Toolbox_LMI.m) explores stability and state-feedback synthesis through finite Toeplitz sections, with phase-grid checks of the resulting inequalities.
 
-Demonstrates how to use the **PhasorSS** class:
+## ECC harmonic-control example
 
-- Defining a periodic system $\dot{x} = A(t)x + B(t)u$.
-- Simulating step responses and arbitrary inputs (`lsim`).
-- Converting to LPV/LTV forms.
-- Analyzing stability via Floquet multipliers.
+[ECCpaperAsOfV2_0.m](https://github.com/mxmGrss/phasorArray_Toolbox/blob/dev/Exemples/ECCpaperAsOfV2_0.m) combines Fourier modeling, harmonic operators, controller design and time-domain simulation on a two-state system. Run it from the toolbox root:
 
-## 3. Robust Control with LMIs
+```matlab
+run('Exemples/ECCpaperAsOfV2_0.m')
+```
 
-**File:** `Exemples/Exemple_Toolbox_LMI.m`
-
-A complete workflow for designing controllers using **Linear Matrix Inequalities (LMI)** with YALMIP:
-
-- Modeling a periodic system.
-- Formulating $H\infty$ or $H_2$ synthesis problems.
-- Solving the LMI using the Toeplitz formalism.
-- Verifying the closed-loop performance.
-
-## 4. Parametric Oscillators (Mathieu Equation)
-
-**File:** `Exemples/MathieuEquation_Tutorial.m` and `Exemples/MathieuEquation_Report.m`
-
-A dedicated toolkit for investigating **Parametric Resonance**:
-
-- Modeling the **Mathieu Equation** as a state-space LTP system.
-- Constructing the **Strutt-Ince Diagram** using fast HSS eigenvalue scans.
-- Comparing time-domain simulations of stable/unstable points.
-- Spectral analysis of **Floquet Exponents**.
-
-## 5. Harmonic Control Example
-
-**Runnable adaptation:** `Exemples/ECCpaperAsOfV2_0.m`
-
-`Exemples/ECC_ex.m` preserves the published listings verbatim. It requires Signal Processing Toolbox and retains the printed dimensional and numerical issues; use the adaptation for current execution. See `docs/ECC-reproduction.md`.
-
-A two-state periodic benchmark for harmonic control:
-
-- Modeling a periodic two-state system.
-- Harmonic control design.
-- Comparison with time-domain simulations.
+The [ECC example guide](https://github.com/mxmGrss/phasorArray_Toolbox/blob/dev/docs/ECC-reproduction.md) gives its parameters, numerical checks and correspondence with the published listings.
