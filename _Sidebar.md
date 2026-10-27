@@ -13,7 +13,7 @@
   * [PhasorSS Class](PhasorSS-Class)
   * [Solvers](Solvers)
 * [Examples](Examples)
-  * [Paper Examples](Paper-Examples)
+  * [Worked Control Examples](Paper-Examples)
   * [Mathieu Pendulum](Example-Mathieu-Pendulum)
 * **[Templates](Templates)**
   * [Optimal Control](Templates-Optimal-Control)

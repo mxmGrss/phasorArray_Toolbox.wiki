@@ -1,6 +1,6 @@
 # Examples
 
-For the numerical examples of Riedinger and Vernerey, see [Paper Examples](Paper-Examples).
+For short control-design workflows with their models, commands and expected results, see [Worked Control Examples](Paper-Examples). References to Riedinger, Vernerey and Blin are provided for further reading.
 
 The toolbox comes with several examples in the `Exemples/` folder to help you get started.
 
