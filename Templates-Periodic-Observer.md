@@ -38,7 +38,7 @@ Here $\mathcal{Q}$ plays the role of the lifted **information matrix**
 (inverse covariance): the Schur complement of the LMI is the information-form
 Riccati inequality, and $Q^{-1}$ upper-bounds the error covariance achieved
 by the extracted gain. Maximising $\mathrm{tr}(\mathcal{Q}_0)$ tightens the
-bound; the optimum is a guaranteed-covariance observer, close to but not
+bound; the continuous-symbol optimum gives a covariance bound, close to but not
 identical to the Kalman gain of §2 (the trace objective is a proxy).
 
 ### Template
@@ -193,6 +193,7 @@ W = PhasorArray(0.1 * eye(nx));    % process noise covariance
 V = PhasorArray(eye(ny));          % measurement noise covariance
 
 %% 1. Dual Riccati: solve on (A', C', W, V)
+%  Transposition must be combined with direction="forward" for filtering.
 %  A_dual = A'   (transpose of A)
 %  B_dual = C'   (transpose of C)
 %  Q_dual = W    (process noise = "state weight" in dual)
@@ -200,7 +201,7 @@ V = PhasorArray(eye(ny));          % measurement noise covariance
 L0 = PhasorArray(zeros(ny, nx));   % initial dual gain (ny × nx)
 
 [L_dual, Sigma, info_ric] = hare(A.', C.', W, V, "K0", L0, "T", T, ...
-    "maxIter", 100, "thresholdResidual", 1e-3, "autoUpdateh", true);
+    "direction", "forward", "maxIter", 100, "thresholdResidual", 1e-3, "autoUpdateh", true);
 
 %% 2. Observer gain: L = Σ C' V⁻¹
 %  Note: hare returns K = R⁻¹B'S in the control sense
@@ -237,9 +238,10 @@ $$E(t)\,\dot{\hat x} = A(t)\,\hat x + L(t)\,\big(y - C(t)\,\hat x\big), \qquad L
 
 ```matlab
 % Standard periodic Kalman filter (E = [] → identity):
-[L, Y, info] = KalHarmonicKleinGen(A, C, W, V);
+[L, Y, info] = KalHarmonicKleinGen(A, C, W, V, [], [], T);
 
-% Descriptor periodic Kalman filter (E(t) possibly time-varying):
+% Descriptor example: replace E with your nonsingular mass matrix.
+E = PhasorArray(eye(nx));
 [L, Y, info] = KalHarmonicKleinGen(A, C, W, V, E, [], T, ...
     'autoUpdateh', true, 'thresholdResidual', 1e-9);
 

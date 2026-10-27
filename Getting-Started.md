@@ -66,12 +66,17 @@ eigenvalues = A.HmqNEig(10, T, 'fundamental');
 disp('Floquet Exponents:');
 disp(eigenvalues);
 
-if all(real(eigenvalues) < 0)
-    disp('System is Stable!');
+tol = 1e-6;
+if all(real(eigenvalues) < -tol)
+    disp('Numerically exponentially stable.');
+elseif any(real(eigenvalues) > tol)
+    disp('Numerically unstable.');
 else
-    disp('System is Unstable.');
+    disp('Near-zero real parts: no exponential-stability conclusion.');
 end
 ```
+
+This example is neutrally stable: its scalar cosine modulation has zero mean and commutes with the constant rotation. Tiny negative real parts are roundoff, not evidence of exponential decay.
 
 ## 5. Time Domain Simulation
 

@@ -1,5 +1,7 @@
 # Examples
 
+For the numerical examples of Riedinger and Vernerey, see [Paper Examples](Paper-Examples).
+
 The toolbox comes with several examples in the `Exemples/` folder to help you get started.
 
 ## 1. Basics & Arithmetic
@@ -37,7 +39,7 @@ A complete workflow for designing controllers using **Linear Matrix Inequalities
 
 ## 4. Parametric Oscillators (Mathieu Equation)
 
-**File:** `Exemples/MathieuPendulum.m`
+**File:** `Exemples/MathieuEquation_Tutorial.m` and `Exemples/MathieuEquation_Report.m`
 
 A dedicated toolkit for investigating **Parametric Resonance**:
 
@@ -46,12 +48,14 @@ A dedicated toolkit for investigating **Parametric Resonance**:
 - Comparing time-domain simulations of stable/unstable points.
 - Spectral analysis of **Floquet Exponents**.
 
-## 5. Advanced Application (ECCE)
+## 5. Harmonic Control Example
 
-**File:** `Exemples/ECC_ex.m`
+**Runnable adaptation:** `Exemples/ECCpaperAsOfV2_0.m`
 
-A real-world application Example from the *European Control Conference (ECC)* or *Energy Conversion Congress (ECCE)*:
+`Exemples/ECC_ex.m` preserves the published listings verbatim. It requires Signal Processing Toolbox and retains the printed dimensional and numerical issues; use the adaptation for current execution. See `docs/ECC-reproduction.md`.
 
-- Modeling a power converter (or similar system).
+A two-state periodic benchmark for harmonic control:
+
+- Modeling a periodic two-state system.
 - Harmonic control design.
 - Comparison with time-domain simulations.

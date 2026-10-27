@@ -40,7 +40,7 @@ $$ \mathbf{M} = \Phi(T, 0) $$
 
 The eigenvalues of $\mathbf{M}$ are called the **Floquet Multipliers** $\lambda_i$.
 
-- **Stable Equilibrium:** All $|\lambda_i| \le 1$.
+- **Exponential stability:** All $|\lambda_i| < 1$. Multipliers on the unit circle require semisimple Jordan blocks for bounded solutions.
 - **Instability (Parametric Resonance):** At least one $|\lambda_i| > 1$.
 
 ### Floquet Exponents
@@ -160,10 +160,10 @@ omega = 2; T = pi;
 % System: x_dot = [0 1 ; - (a - 2q*cos(2t)) 0 ] x
 A0 = [0 1 ; -a 0];
 A1 = [0 0 ; q 0];  % coefficients for exp(j*omega*t) and exp(-j*omega*t)
-Ar = PhasorArray(zeros(2,2,3), "harmonics", [-1 0 1]);
-Ar.setHarmonic(0, A0);
-Ar.setHarmonic(1, A1); 
-Ar.setHarmonic(-1, A1); 
+Ar = PhasorArray(zeros(2,2,3));
+Ar = Ar.setHarmonic(0, A0);
+Ar = Ar.setHarmonic(1, A1);
+Ar = Ar.setHarmonic(-1, A1);
 
 % 2. Compute Floquet Exponents via HSS (Truncation h=10)
 h = 10;
@@ -171,10 +171,16 @@ mu = HmqNEig(Ar, h, T);
 
 % 3. Check stability (extract the fundamental exponent)
 max_real_mu = max(real(mu));
-is_stable = max_real_mu < 1e-6;
+if max_real_mu > 1e-6
+    stability_label = "UNSTABLE";
+elseif max_real_mu < -1e-6
+    stability_label = "EXPONENTIALLY STABLE";
+else
+    stability_label = "NEAR THE STABILITY BOUNDARY: check monodromy";
+end
 
 fprintf('Max Re(mu): %.4f -> %s\n', max_real_mu, ...
-    cond(is_stable, "STABLE", "UNSTABLE"));
+    stability_label);
 ```
 
 ---

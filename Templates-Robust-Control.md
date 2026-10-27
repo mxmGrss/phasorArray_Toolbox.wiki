@@ -20,6 +20,8 @@ Templates for robust stability analysis and gain-scheduled synthesis of periodic
 
 Tests whether a **common Lyapunov function** $P(\theta) > 0$ exists such that the periodic system is stable for every $\omega$ in the polytope.
 
+> Finite Toeplitz sections provide numerical candidates. Solver success alone does not certify the continuous-time inequalities; validate the symbols independently.
+
 ### Mathematical formulation
 
 $$\mathcal{P} = \mathcal{P}^H > 0$$
@@ -287,7 +289,7 @@ end
 
 ## 4. H-infinity Analysis (Bounded Real Lemma)
 
-Computes the $H_\infty$ norm ($\mathcal{L}_2$-gain) from a disturbance $w$ to an output $z$ for a periodic system:
+Estimates the $H_\infty$ norm ($\mathcal{L}_2$-gain) from a disturbance $w$ to an output $z$ for a periodic system:
 
 $$\begin{cases} \dot x = A(t)x + B_w(t)w \\\\ z = C_z(t)x + D_z(t)w \end{cases}$$
 
@@ -296,7 +298,7 @@ $$\begin{cases} \dot x = A(t)x + B_w(t)w \\\\ z = C_z(t)x + D_z(t)w \end{cases}$
 $$\min_{\mathcal{P}>0,\;\gamma}\; \gamma$$
 $$\text{s.t.}\quad
 \begin{bmatrix}
-\mathcal{A}^H \mathcal{P} + \mathcal{P}\mathcal{A} - {\mathcal{T}(\dot P)} & \mathcal{P}\mathcal{B}_w & \mathcal{C}_z^H \\\\
+\mathcal{A}^H \mathcal{P} + \mathcal{P}\mathcal{A} + {\mathcal{T}(\dot P)} & \mathcal{P}\mathcal{B}_w & \mathcal{C}_z^H \\\\
 \mathcal{B}_w^H\mathcal{P} & -\gamma I & \mathcal{D}_z^H \\\\
 \mathcal{C}_z & \mathcal{D}_z & -\gamma I
 \end{bmatrix} \leq 0$$
@@ -334,11 +336,11 @@ PT = P.T_tb(h);
 N  = N_tb(nx, h, T);
 
 %% 2. Build BRL LMI
-% [ A'P + PA - dP/dt + Cz'Cz,  P Bw + Cz'Dz ]
+% [ A'P + PA + dP/dt + Cz'Cz,  P Bw + Cz'Dz ]
 % [          *              ,   -gam^2 I + Dz'Dz ]  < 0
 %
 % By Schur complement on gam^2 (since gam > 0), a linear form in gam is:
-% [ A'P + PA - dP/dt,  P Bw,     Cz' ]
+% [ A'P + PA + dP/dt,  P Bw,     Cz' ]
 % [      *          , -gam I,    Dz' ] < 0
 % [      *          ,    *  , -gam I ]
 
@@ -346,7 +348,7 @@ AP   = T_tb(A' * P + P * A,h);
 Pdot = N * PT - PT * N;
 PBw  = T_tb(P * Bw,h);
 
-F11 = AP - Pdot;
+F11 = AP + Pdot;
 F12 = PBw;
 F13 = Cz.T_tb(h)';
 F23 = Dz.T_tb(h)';
@@ -364,7 +366,7 @@ sol = optimize(F, gam, sdpsettings('solver', 'mosek', 'verbose', 1));
 %% 5. Extract result
 if sol.problem == 0
     gamma_opt = value(gam);
-    fprintf('Optimal H-infinity norm (γ): %.4f\n', gamma_opt);
+    fprintf('Finite-section H-infinity estimate (γ, not a certificate): %.4f\n', gamma_opt);
     
     P_val = PhasorArray(value(P.value));
     figure('Name','hinf_brl — Lyapunov P(t)'); plot(P_val); sgtitle('Lyapunov Matrix P(t)');

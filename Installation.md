@@ -1,6 +1,6 @@
 # Installation
 
-Installing the PhasorArray Toolbox is straightforward.
+This wiki follows the **development branch `dev`** (unreleased). The Gram and Riccati certification APIs are not yet in the `main` / v2.0.0 release. Use `dev` to run these examples; a default clone checks out `main`.
 
 ## Prerequisites
 
@@ -16,10 +16,18 @@ Installing the PhasorArray Toolbox is straightforward.
 You can clone the repository using Git:
 
 ```bash
-git clone https://github.com/mxmGrss/phasorArray_Toolbox.git
+git clone --branch dev https://github.com/mxmGrss/phasorArray_Toolbox.git
 ```
 
-Or download the ZIP file from the [GitHub repository](https://github.com/mxmGrss/phasorArray_Toolbox) and extract it.
+Or select the **dev** branch before downloading the ZIP file from the [GitHub repository](https://github.com/mxmGrss/phasorArray_Toolbox) and extract it.
+
+For the paper examples validated on 27 October 2026, the reproducible snapshot is [`e0b19e6`](https://github.com/mxmGrss/phasorArray_Toolbox/commit/e0b19e61bbcfe90e88b5c36ce814558fb2b977c0). After cloning, select it with:
+
+```bash
+git -C phasorArray_Toolbox checkout e0b19e61bbcfe90e88b5c36ce814558fb2b977c0
+```
+
+Record this commit when referencing these examples or the Gram API in a paper.
 
 ### 2. Run the Installer
 
@@ -41,12 +49,13 @@ This script will:
 
 To verify that the toolbox is correctly installed and functioning on your system, run the provided test suites.
 
-1.  **Run All Tests (Easiest)**: After running `installToolbox`, simply click the link **"Run All Global Tests"** that appears in the Command Window output.
-2.  **Run Manually**: You can also run the test suites individually:
-    ```matlab
-    results_basic = test_PhasorArray_basic();       % Core functionality (36 tests)
-    results_advanced = test_PhasorArray_advanced(); % Advanced features & solver checks (29 tests)
-    ```
+Run the installation smoke tests first, then the complete regression suite:
+
+```matlab
+installResults = run_all_tests("install");
+results = run_all_tests();
+assert(all([results.Passed]), "Some regression tests failed or were incomplete.");
+```
 
 If all tests pass (all green checkmarks), the toolbox is fully operational.
 

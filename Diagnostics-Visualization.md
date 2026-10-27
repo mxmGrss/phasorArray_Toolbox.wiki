@@ -147,16 +147,16 @@ Ar = PhasorArray.random(3, 3, 5, "symmetry", []);
 plot3D(Ar, 2*pi);
 ```
 
-### `plotConvergence(residual)` — solver diagnostics
+### Solver convergence history
 
-Displays the convergence history of the adaptive harmonic solver. It provides three panels:
-1. **Residual Evolution**: $\log_{10}$ of the relative residual vs harmonic order $h$.
-2. **Algebraic Slope**: Local slope $s_{alg}$ (should be constant if logic is algebraic).
-3. **Exponential Slope**: Local decay rate $s_{exp}$ (linear on log scale).
+The explicit solver returns the diagnostic structure; the operator `A \ B` returns only the solution. Plot the recorded relative residual against harmonic order:
 
 ```matlab
-[X, r] = A \ B;
-plotConvergence(r); % or call it via mldivide option: A.mlHmcDivide(B, 'plotConvergence', true)
+A = PhasorArray(3*eye(3)) + 0.05*PhasorArray.random(3,3,2);
+B = PhasorArray(eye(3));
+[X, info] = mlHmcDivide(A, B, "autoUpdateh", true);
+semilogy(info.h_history, max(info.resrel_history, eps), "-o");
+xlabel("Harmonic order"); ylabel("Relative residual");
 ```
 
 ### `mplot(A1, A2, ...)` — multi-array overlay

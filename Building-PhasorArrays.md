@@ -294,9 +294,8 @@ Converts a 3D array `At(n, m, Nsamples)` representing $A(t_k)$ into a `PhasorArr
 
 ```matlab
 Ts = 2*pi;
-t = linspace(0, Ts, 256);
-At = cat(3, sin(t), cos(t));             % 1x2xN
-At = reshape(At, 1, 2, []);
+t = (0:255)*Ts/256;  % one period, without repeating its endpoint
+At = reshape([sin(t); cos(t)], 1, 2, []); % 1x2xN, time along dimension 3
 
 ph = PhasorArray.time2Phasor(At, 1, t, "truncIndex", 5);
 % Truncates to h=5 harmonics
@@ -323,8 +322,10 @@ feval.plot(4, 'both');   % Plot 4 periods, overlay PhasorArray reconstruction
 
 ### 7.3 From CQT objects
 
-```matlab
-cqtA = cqt(rand(10), rand(10));
+This optional adapter expects an existing **compact quasi-Toeplitz object** from an external CQT matrix library, with a `symbol` method. It does not accept the output of MATLAB Wavelet Toolbox's constant-Q transform `cqt`. The external library is not bundled.
+
+Conversion signature (requires such an object `cqtA`):
+```text
 ph = PhasorArray.cqt2ScalarPhasor(cqtA, "isReal", true);
 ```
 
@@ -397,10 +398,10 @@ pA{:, :, 0}         % → 3x3 matrix of DC coefficients
 pA{:, :, 0:2}       % → 3x3x3 array of harmonics 0, +1, +2
 pA{:, :, :}         % → the full PhasorArray (equivalent to pA)
 pA{1, 1, 100}       % → 0 (harmonic 100 is absent when h < 100)
+```
 
 > [!TIP]
-> **Dynamic Resurrection:** Requesting `pA{i, j, k}` for a $k > h$ always returns 0 safely. However, *assigning* to `pA{i, j, k}` for $k > h$ (e.g., `pA{1, 1, 10} = val`) will **dynamically increase** the harmonic order of the entire `PhasorArray` to accommodate the new frequency, zero-padding all other elements. This behaviors mirrors MATLAB's dynamic array resizing and is useful for iterative building.
-```
+> **Dynamic Resurrection:** Requesting `pA{i, j, k}` for a $k > h$ always returns 0 safely. However, *assigning* to `pA{i, j, k}` for $k > h$ (e.g., `pA{1, 1, 10} = val`) will **dynamically increase** the harmonic order of the entire `PhasorArray` to accommodate the new frequency, zero-padding all other elements. This behavior mirrors MATLAB's dynamic array resizing and is useful for iterative building.
 
 ### 9.3 Brace assignment `{} =`
 

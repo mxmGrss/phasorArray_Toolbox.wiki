@@ -1,5 +1,7 @@
 # Welcome to the PhasorArray Toolbox Wiki!
 
+> This wiki targets the unreleased `dev` branch. Follow [Installation](Installation) to select it; `main` and v2.0.0 do not yet contain the Gram and Riccati certification APIs.
+
 The **PhasorArray Toolbox** is a MATLAB object-oriented library designed for the **Harmonic Modeling, Analysis, and Control of Periodic Systems**.
 
 It simplifies the manipulation of time-periodic matrices by transforming them into **Toeplitz matrices** in the frequency domain (Harmonic State-Space). This lets you apply standard **Linear Time-Invariant (LTI)** techniques — eigenvalue analysis, $H_{\infty}$ control, LMI optimization — to periodic systems such as:

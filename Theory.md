@@ -67,8 +67,8 @@ The toolbox provides two ways to organize this operator as a finite-dimensional 
 
 | Formalism | Suffix | Structure | Function |
 |:---|:---:|:---|:---|
-| **Toeplitz Block** | `_tb` | $\mathcal{T}_{tb}(A) = \sum_k E_k \otimes A_k$ | `A.T_tb(h)` |
-| **Block Toeplitz** | `_bt` | $\mathcal{T}_{bt}(A) = \sum_k A_k \otimes E_k$ | `A.T_bt(h)` |
+| **Toeplitz Block** | `_tb` | $\mathcal{T}_{tb}(A) = \sum_k A_k \otimes E_k$ | `A.T_tb(h)` |
+| **Block Toeplitz** | `_bt` | $\mathcal{T}_{bt}(A) = \sum_k E_k \otimes A_k$ | `A.T_bt(h)` |
 
 where $E_k$ is the shift matrix with ones on the $k$-th diagonal.
 

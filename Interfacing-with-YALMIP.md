@@ -69,11 +69,12 @@ The 14 symmetry names and their meaning are listed by `help phasorSymmetry`. The
 Once created, `ndsdpvar` variables behave like numeric `PhasorArray` objects. They combine with all standard toolbox operations:
 
 ```matlab
-P_vec  = PhasorArray.ndsdpvar(5, 1, h, 'symmetry', "real");
+h = 2;
+P_vec  = PhasorArray.ndsdpvar(3, 1, h, 'symmetry', "real");
 A_full = PhasorArray.ndsdpvar(3, 3, h, 'symmetry', "real");
 
 D = diag(P_vec);                                        % diagonal matrix from vector
-M = [A_full, PhasorArray.zeros(3,1,h); P_vec.', 0];    % block concatenation
+M = [A_full, PhasorArray.zeros(3,1); P_vec.', 0];    % block concatenation
 S = blkdiag(A_full, D);                                 % block-diagonal
 ```
 
@@ -169,10 +170,12 @@ for q = [1 2 4]
     [FP, GP, cP] = P.gramConstraint(mu, "real");
 
     sol = optimize([FL, FP], trace(phas(P, 0)), sdpsettings('solver', 'mosek', 'verbose', 0));
+    assert(sol.problem == 0, 'Gram:Solver', 'SDP failed: %s', sol.info);
 
     % Certified lower bounds of min_t lambda_min(L(t)) and of P(t)
     rL = sdpval(L).checkGramCertificate(mu, value(GL), cL);
     rP = sdpval(P).checkGramCertificate(mu, value(GP), cP);
+    assert(rL.accepted && rP.accepted, 'Gram:Certificate', 'Numerical certificate rejected.');
     fprintf('q = %d : %s, Gram orders %d and %d, bounds %.2e and %.2e\n', ...
         q, sol.info, size(GL,1), size(GP,1), rL.lower, rP.lower);
 end

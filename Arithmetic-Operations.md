@@ -195,7 +195,7 @@ D1 = diag(v, 1);    % 4×4 with v on the +1 diagonal
 
 % Extract the diagonal of a square PhasorArray
 A = PhasorArray.random(3, 3, 5);
-d = diag(A);         % 3×1 vector PhasorArray
+diagonalA = diag(A);         % 3×1 vector PhasorArray
 ```
 
 > [!TIP]
@@ -210,14 +210,19 @@ The core engines behind the `\` and `/` operators. They solve the system:
 - `mrHmcDivide(B, A)`: $X(t)A(t) = B(t)$
 
 These solvers feature **Adaptive Harmonic Updates**:
-1. Start with initial $h = \max(h_A, h_B)$.
+1. Start with initial $h = \max(h_A, h_B) + h_A$.
 2. Detect convergence regime (**Exponential** or **Algebraic**).
 3. Jump forward in $h$ using log-linear extrapolation.
 4. Stop when `thresholdResidual` (default $5 \cdot 10^{-4}$) is met.
 
 ```matlab
 % Advanced usage with diagnostics
-[X, r] = A.mlHmcDivide(B, 'autoUpdateh', true, 'plotConvergence', true);
+A = PhasorArray(3*eye(3)) + 0.05*PhasorArray.random(3,3,2);
+B = PhasorArray(eye(3));
+[X, info] = mlHmcDivide(A, B, 'autoUpdateh', true);
+disp(info.statusMsg);
+semilogy(info.h_history, max(info.resrel_history, eps), '-o');
+xlabel('Harmonic order'); ylabel('Relative residual');
 ```
 
 > [!TIP]
