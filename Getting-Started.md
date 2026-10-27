@@ -1,97 +1,92 @@
 # Getting Started
 
-This tutorial will guide you through creating your first periodic model using the `PhasorArray` class.
+Build a periodic signal, define a two-state system, then check its stability and simulate its response. Run the MATLAB blocks in order after following [Installation](Installation). This example needs only MATLAB and the toolbox.
 
 ## 1. Creating a Periodic Signal
 
-Let's represent a simple scalar signal $x(t) = 1 + 0.5 \cos(\omega t)$.
+Represent $s(t)=1+0.5\cos(2\pi t/T)$ with period $T=1$ second:
 
 ```matlab
-T = 0.02;       % Period (50 Hz)
-w = 2*pi/T;     % Angular frequency
-h = 5;          % Number of harmonics to keep
+T = 1;                              % period in seconds
+s = 1 + 0.5 * PhasorArray.cos();     % constant + first harmonic
+```
 
-% Create using coefficients directly (Central harmonic is index h+1)
-% format: [ ... a_{-1} a_0 a_{1} ... ]
-% For x(t), a_0 = 1, a_1 = 0.25, a_{-1} = 0.25
-coeffs = [0.25, 1, 0.25]; 
-x = ScalarPhasorArray(coeffs);
+A PhasorArray stores Fourier coefficients as a function of phase. The period is supplied to time-dependent operations such as simulation and differentiation. Changing T changes how fast the signal repeats; it does not change its coefficients.
 
-% OR use helper functions
-x = 1 + 0.5 * PhasorArray.cos(0, 1); % 0 phase, 1st harmonic
+The equivalent coefficient construction is:
+
+```matlab
+sFromCoefficients = ScalarPhasorArray([0.25, 1, 0.25]);
+% Coefficients at harmonics -1, 0, +1; cos(theta) contributes 1/2 at ±1.
 ```
 
 ## 2. Basic Arithmetic
 
-Operations on `PhasorArray` objects handle the convolution of Fourier series for you.
+Multiplication combines harmonics by convolution. Inversion computes a Fourier approximation of the reciprocal periodic signal.
 
 ```matlab
-y = x^2;        % Computes the square of the periodic signal
-z = inv(x);     % Computes 1/x(t) in the frequency domain
-
-% Verify frequencies
-% The DC component is located at the center of the 3rd dimension (index h+1)
-% You can access harmonics directly via array indexing
-dc_component = x(1,1,x.h+1); 
-disp(['DC component of x: ', num2str(double(dc_component))]);
+sSquared = s^2;
+sInverse = inv(s);                   % safe here: s(t) stays between 0.5 and 1.5
+meanValue = phas(s, 0);              % zero-frequency coefficient: 1
+fprintf('Mean of s(t): %.1f\n', meanValue);
 ```
 
-## 3. Defining a Periodic System Matrix A(t)
+## 3. Defining a Periodic System
 
-Consider a rotational matrix commonly found in frame transformations: 
+Consider $\dot x(t)=A(t)x(t)$, with
 
-$$ A(t) = \begin{bmatrix} 0 & \omega \\ -\omega & 0 \end{bmatrix} + \begin{bmatrix} \cos(\omega t) & 0 \\ 0 & \cos(\omega t) \end{bmatrix}. $$
+$$
+A(t)=\begin{bmatrix}-1&1\\-1&-2\end{bmatrix}
++0.2\cos(2\pi t/T)\begin{bmatrix}0&1\\1&0\end{bmatrix}.
+$$
 
+The constant matrix defines the baseline dynamics. The modulation amplitude is 0.2; T sets its period independently.
 
 ```matlab
-% Constant part
-A0 = [0, w; -w, 0];
-A_const = PhasorArray(A0);
-
-% Time-varying part
-A_vary = PhasorArray.eye(2) * PhasorArray.cos(0, 1);
-
-% Total system
-A = A_const + A_vary;
+A0 = [-1 1; -1 -2];
+A1 = 0.2 * [0 1; 1 0];
+A = PhasorArray(A0) + A1 * PhasorArray.cos();
 ```
+
+Here `A1` is the cosine amplitude. In the Fourier representation, each of the coefficients at harmonics -1 and +1 is `A1/2`.
 
 ## 4. Stability Analysis (Floquet)
 
-To check if the system $\dot{v} = A(t)v$ is stable, we compute the eigenvalues of the harmonic transition operator $(\mathcal{A} - \mathcal{N})$.
+The real parts of the Floquet exponents describe exponential growth or decay. Compute their numerical approximations with harmonic order 10 and the same period T:
 
 ```matlab
-% Compute characteristic exponents
-eigenvalues = A.HmqNEig(10, T, 'fundamental');
-
-disp('Floquet Exponents:');
-disp(eigenvalues);
-
-tol = 1e-6;
-if all(real(eigenvalues) < -tol)
-    disp('Numerically exponentially stable.');
-elseif any(real(eigenvalues) > tol)
-    disp('Numerically unstable.');
-else
-    disp('Near-zero real parts: no exponential-stability conclusion.');
-end
+exponents = HmqNEig(A, 10, T, 'fundamental');
+disp('Floquet exponents:');
+disp(exponents);
+assert(all(real(exponents) < -1e-6), 'Expected negative real parts.');
 ```
 
-This example is neutrally stable: its scalar cosine modulation has zero mean and commutes with the constant rotation. Tiny negative real parts are roundoff, not evidence of exponential decay.
+The computed exponents are approximately `-1.5 ± 0.867i`, with negative real parts. This example also has a simple independent stability bound: the largest eigenvalue of `(A(t)+A(t)' )/2` is at most -0.8 for every t. Consequently, `norm(x(t)) <= exp(-0.8*t)*norm(x(0))`.
 
-## 5. Time Domain Simulation
+## 5. Simulating the State Trajectory
 
-You can verify your frequency-domain results by simulating in the time domain.
+Start from `x(0)=[1;0]` and integrate the actual differential equation over five seconds:
 
 ```matlab
-% Visualize the matrix A(t)
-figure;
-plot(A); 
-title('Periodic Matrix A(t)');
+x0 = [1; 0];
+[state, t] = initial(A, x0, T, 5, 'plot', false);
+
+fig = figure;
+plot(t, state.');
+grid on;
+xlabel('Time (s)'); ylabel('State');
+legend('x_1', 'x_2', 'Location', 'best');
+title('Free response of the periodic system');
+fprintf('Final state norm: %.3e\n', norm(state(:,end)));
 ```
 
-![Getting Started Output](https://github.com/mxmGrss/phasorArray_Toolbox/blob/main/docs/wiki_assets/getting_started_output.svg?raw=true)
+`state` has one row per state and one column per time instant. Both components tend to zero. The final state norm is approximately `7.84e-4`, compared with the initial norm of 1. The matrix A(t) remains periodic while the state trajectory decays.
+
+![Decaying state trajectory](https://raw.githubusercontent.com/wiki/mxmGrss/phasorArray_Toolbox/images/getting-started-response.png)
 
 ## Next Steps
 
-*   Learn more about the [Theory](Theory) behind the transformation.
-*   Explore the [PhasorArray API](PhasorArray-Class) for advanced methods.
+- [Simulation Guide](Simulation-Guide): forced responses and periodic state-space models.
+- [Worked Control Examples](Paper-Examples): Lyapunov, Riccati, pole placement and Gram constraints.
+- [Theory](Theory): harmonic operators and conventions.
+- [PhasorArray API](PhasorArray-Class): class methods and indexing.
